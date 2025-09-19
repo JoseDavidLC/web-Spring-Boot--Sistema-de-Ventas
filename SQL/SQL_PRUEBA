@@ -1,0 +1,65 @@
+DELIMITER //
+
+CREATE PROCEDURE procesar_orden_suministro(
+    IN orden_id INT
+)
+BEGIN
+    DECLARE done INT DEFAULT 0;
+    DECLARE lote_id INT;
+    DECLARE producto_id INT;
+    DECLARE l_cantidad INT;
+    DECLARE nuevo_stock_total INT;
+    DECLARE lote_nombre VARCHAR(50);
+
+    -- Cursor para recorrer todos los productos y lotes de la orden
+    DECLARE cur CURSOR FOR 
+        SELECT sp.lote_id, sp.producto_id, l.stock_lote 
+        FROM suministro_producto sp
+        JOIN lote l ON sp.lote_id = l.id
+        WHERE sp.suministro_id = orden_id;
+
+    -- Manejador de fin de cursor
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = 1;
+
+    START TRANSACTION;
+
+    OPEN cur;
+
+    read_loop: LOOP
+        FETCH cur INTO lote_id, producto_id, l_cantidad;
+        IF done THEN
+            LEAVE read_loop;
+        END IF;
+
+        -- Obtener el nombre del lote
+        SELECT lote INTO lote_nombre FROM lote WHERE id = lote_id;
+
+        -- Insertar movimiento de inventario
+        INSERT INTO movimiento_inventario (tipo_movimiento, cantidad, lote, producto_id)
+        VALUES ('Entrada', l_cantidad, lote_nombre, producto_id);
+
+        -- Actualizar la cantidad en suministro_producto
+        UPDATE suministro_producto
+        SET cantidad = l_cantidad
+        WHERE suministro_id = orden_id AND lote_id = lote_id AND producto_id = producto_id;
+
+        -- Actualizar el stock total
+        UPDATE producto 
+        SET stock_total = stock_total + l_cantidad
+        WHERE id = producto_id;
+
+        -- Obtener nuevo stock total
+        SELECT stock_total INTO nuevo_stock_total FROM producto WHERE id = producto_id;
+
+        -- Actualizar estado del stock
+        UPDATE producto 
+        SET estado_stock = IF(nuevo_stock_total >= 15, 1, 0)
+        WHERE id = producto_id;
+
+    END LOOP;
+
+    CLOSE cur;
+    COMMIT;
+END //
+
+DELIMITER ;

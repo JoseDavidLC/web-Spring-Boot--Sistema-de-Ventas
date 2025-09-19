@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Editar Producto</title>
+  <link th:href="@{/css/styles.css}" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+</head>
+<body>
+<div class="container-fluid px-4">
+  <h1 class="mt-4 text-success">
+    <span class="material-symbols-outlined me-2 fs-1">box_edit</span>
+    Editar Producto
+  </h1>
+
+  <ol class="breadcrumb mb-4">
+    <li class="breadcrumb-item"><a href="/dashboard">Inicio</a></li>
+    <li class="breadcrumb-item"><a href="/productos">Productos</a></li>
+    <li class="breadcrumb-item active">Editar Producto</li>
+  </ol>
+
+  <div class="card">
+    <div class="card-header">
+      <i class="fas fa-edit me-1"></i> Modificar Producto
+    </div>
+    <div class="card-body">
+      <form th:action="@{/productos/update/{id}(id=${producto.id})}" method="post" enctype="multipart/form-data">
+
+        <input type="hidden" name="id" th:value="${producto.id}">
+
+        <div class="mb-3">
+          <label class="form-label">Nombre del Producto:</label>
+          <input type="text" name="nombre" class="form-control" th:value="${producto.nombre}" required>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Descripción:</label>
+          <textarea name="descripcion" class="form-control" rows="3" th:text="${producto.descripcion}"></textarea>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Precio de Venta:</label>
+          <input type="number" name="precioVenta" class="form-control" th:value="${producto.precioVenta}" required>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Precio de Compra:</label>
+          <input type="number" name="precioCompra" class="form-control" th:value="${producto.precioCompra}" required>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Categoría:</label>
+          <select name="categoria.id" class="form-control" required>
+            <option th:each="categoria : ${categorias}"
+                    th:value="${categoria.id}"
+                    th:text="${categoria.caracteristica.nombre}"
+                    th:selected="${producto.categoria != null && producto.categoria.id == categoria.id}"></option>
+          </select>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Marca:</label>
+          <select name="marca.id" class="form-control" required>
+            <option th:each="marca : ${marcas}"
+                    th:value="${marca.id}"
+                    th:text="${marca.caracteristica.nombre}"
+                    th:selected="${producto.marca != null && producto.marca.id == marca.id}"></option>
+          </select>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Presentación:</label>
+          <select name="presentacion.id" class="form-control" required>
+            <option th:each="presentacion : ${presentaciones}"
+                    th:value="${presentacion.id}"
+                    th:text="${presentacion.caracteristica.nombre}"
+                    th:selected="${producto.presentacion != null && producto.presentacion.id == presentacion.id}"></option>
+          </select>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Tipo de Producto:</label>
+          <select name="tipoProducto" class="form-control" required>
+            <option value="Insumo" th:selected="${producto.tipoProducto == 'Insumo'}">Insumo</option>
+            <option value="Venta" th:selected="${producto.tipoProducto == 'Venta'}">Venta</option>
+          </select>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Imagen del Producto:</label>
+          <input type="file" name="imagen" class="form-control">
+          <div th:if="${producto.imagenPath}">
+            <label class="form-label mt-2">Imagen actual:</label>
+            <img th:src="@{${producto.imagenPath}}" class="img-fluid" style="max-width: 200px;" />
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label">Estado:</label>
+          <select name="estado" class="form-control">
+            <option value="true" th:selected="${producto.estado}">Activo</option>
+            <option value="false" th:selected="${!producto.estado}">Inactivo</option>
+          </select>
+        </div>
+
+        <button type="submit" class="btn btn-warning">Actualizar Producto</button>
+        <a href="/productos" class="btn btn-secondary">Cancelar</a>
+      </form>
+    </div>
+  </div>
+</div>
+</body>
+</html>

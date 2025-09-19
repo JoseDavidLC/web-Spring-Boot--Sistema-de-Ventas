@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+    <meta name="description" content="" />
+    <meta name="author" content="" />
+    <title th:text="${title}">Dashboard</title>
+    <!-- Favicon-->
+    <link rel="icon" type="image/x-icon" th:href="@{/img/favicon.png}" />
+    <!-- Bootstrap Icons-->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.5.0/font/bootstrap-icons.css" rel="stylesheet" />
+    <!-- Google fonts-->
+    <!--
+    <link href="https://fonts.googleapis.com/css?family=Merriweather+Sans:400,700" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css?family=Merriweather:400,300,300italic,400italic,700,700italic" rel="stylesheet" type="text/css" />
+    -->
+    <!-- SimpleLightbox plugin CSS-->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/SimpleLightbox/2.1.0/simpleLightbox.min.css" rel="stylesheet" />
+    <!-- Core theme CSS (includes Bootstrap)-->
+    <link th:href="@{/css/index.css}" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/fancybox/3.5.7/jquery.fancybox.min.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet" />
+
+</head>
+<body id="page-top">
+<!-- Navigation-->
+<nav class="navbar navbar-expand-lg navbar-light fixed-top" id="mainNav">
+    <div class="container px-4 px-lg-5">
+        <a class="navbar-brand" th:href="@{/dashboard}" ><img  th:src="@{/img/logo/logo01.png}" style="width: 250px" /></a>
+
+        <button class="navbar-toggler navbar-toggler-right" type="button" data-bs-toggle="collapse" data-bs-target="#navbarResponsive" aria-controls="navbarResponsive" aria-expanded="false" aria-label="Toggle navigation">
+            <!--span class="navbar-toggler-icon"></span-->
+            <span class="material-symbols-outlined text-white">menu</span>
+        </button>
+        <div class="collapse navbar-collapse" id="navbarResponsive">
+            <!--
+            <ul class="navbar-nav ms-auto my-2 my-lg-0">
+                <li class="nav-item"><a class="nav-link" href="#about">About</a></li>
+                <li class="nav-item"><a class="nav-link" href="#services">Services</a></li>
+                <li class="nav-item"><a class="nav-link" href="#portfolio">Productos</a></li>
+                <li class="nav-item"><a class="nav-link" href="#contact">Contact</a></li>
+            </ul>
+            -->
+            <!-- Usar section-scroll en las seciones para q el menu no se sobreponga -->
+            <ul class="navbar-nav ms-auto my-2 my-lg-0">
+                <li class="nav-item">
+                    <a class="nav-link" href="#about">
+                        <i class="fas fa-info-circle me-2"></i>
+                        ¿Porque Nosotros?
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#services">
+                        <i class="fas fa-cogs me-2"></i>
+                        Servicios
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#portfolio">
+                        <i class="fas fa-box-open me-2"></i>
+                        Productos
+                    </a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="#contact">
+                        <i class="fas fa-envelope me-2"></i>
+                        Contactenos
+                    </a>
+                </li>
+                <!-- Menú desplegable para Consultas -->
+                <li class="nav-item dropdown">
+                    <a class="nav-link dropdown-toggle" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="fas fa-search me-2"></i>
+                        Consultas
+                    </a>
+                    <ul class="dropdown-menu" aria-labelledby="navbarDropdown">
+                        <!-- Opción para Clientes -->
+                        <li><a class="dropdown-item" th:href="@{/consultas-venta/consultar}"><i class="fas fa-shopping-cart me-2"></i> Mis Compras</a></li>
+                        <!-- Opción para Proveedores -->
+                        <li><a class="dropdown-item" th:href="@{/consultas-insumo/consultar}"><i class="fas fa-truck me-2"></i> Mis Insumos</a></li>
+                    </ul>
+                </li>
+            </ul>
+        </div>
+    </div>
+</nav>
+<!-- Masthead -->
+<header class="masthead">
+    <div class="blurred">
+        <div class="container px-4 px-lg-5 h-100 pt-5">
+            <div class="row gx-4 gx-lg-5 h-100 align-items-center justify-content-center text-center">
+                <div class="col-lg-8 align-self-end">
+                    <h1 class="text-white font-weight-bold fs-1 pt-5">Descubre el sabor auténtico de Italia con Pastas Luciana</h1>
+                    <hr class="divider" />
+                </div>
+                <div class="col-lg-8 align-self-baseline">
+                    <p class="text-white-75 mb-5 fs-5">
+                        En Pastas Luciana elaboramos más que pastas: creamos experiencias que enamoran paladares.
+                        Eleva el nivel de tu restaurante, pizzería o negocio con productos de calidad que marcarán la diferencia.
+                        Calidad, tradición y pasión... en cada bocado.
+                    </p>
+                    <a class="btn btn-primary btn-xl" href="#about">Descubre más</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</header>
+<!-- About page-section -->
+<section class="section-scroll" id="about">
+    <div class="bg-success-green">
+        <div class="container px-4 px-lg-5">
+            <div class="row gx-4 gx-lg-5 justify-content-center">
+                <div class="col-lg-8 text-center">
+                    <h2 class="text-white mt-0">¿Por qué elegir Pastas Luciana?</h2>
+                    <hr class="divider divider-light text-white" />
+                    <p class="text-white mb-4">
+                        Porque entendemos lo que tu cocina necesita: sabor auténtico, calidad constante y confianza en cada entrega.
+                        Nuestras pastas están pensadas para potenciar el menú de tu restaurante, sorprender a tus clientes y marcar la diferencia en cada plato.
+                    </p>
+                    <!--
+                    <a class="btn btn-light btn-xl" href="#services">Get Started!</a>
+                    -->
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+<!-- Services-->
+<section class="page-section section-scroll" id="services">
+    <div class="container px-4 px-lg-5">
+        <h2 class="text-center mt-0">A su servicio</h2>
+        <hr class="divider" />
+        <div class="row gx-4 gx-lg-5">
+            <div class="col-lg-3 col-md-6 text-center">
+                <div class="mt-5">
+                    <div class="mb-2"><i class="bi-gem fs-1 text-primary"></i></div>
+                    <h3 class="h4 mb-2">Calidad en nuestros productos</h3>
+                    <p class="text-muted mb-0">
+                        Nuestra dedicación en la selección de los mejores ingredientes garantiza pastas de la más alta calidad, que transforman cada plato en una obra maestra.
+                    </p>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6 text-center">
+                <div class="mt-5">
+                    <div class="mb-2"><i class="bi bi-award"></i></div>
+                    <h3 class="h4 mb-2">Tradición italiana, innovación constante</h3>
+                    <p class="text-muted mb-0">
+                        Combinamos la tradición italiana con la tecnología moderna para ofrecerte pastas que cumplen con los más altos estándares de calidad.
+                    </p>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6 text-center">
+                <div class="mt-5">
+                    <div class="mb-2"><i class="bi bi-geo-alt-fill"></i></div>
+                    <h3 class="h4 mb-2">Desde Italia, a tu mesa</h3>
+                    <p class="text-muted mb-0">
+                        Te traemos lo mejor de la auténtica cocina italiana directamente a tu restaurante, asegurando frescura y sabor en cada entrega.
+                    </p>
+                </div>
+            </div>
+            <div class="col-lg-3 col-md-6 text-center">
+                <div class="mt-5">
+                    <div class="mb-2"><i class="bi-heart fs-1 text-primary"></i></div>
+                    <h3 class="h4 mb-2">Hecho con amor</h3>
+                    <p class="text-muted mb-0">
+                        Cada pasta es elaborada con el amor y la dedicación que solo un verdadero arte culinario puede ofrecer. Nos apasiona lo que hacemos.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+<!-- Portfolio o  pruductos -->
+<div class="section-scroll" id="portfolio">
+    <div class="container-fluid p-0">
+        <div class="row g-0">
+
+            <div th:each="producto : ${productos}" class="col-lg-3 col-sm-6">
+                <a class="portfolio-box" th:href="@{${producto.imagenPath}}" th:title="${producto.nombre + ' - ' + producto.presentacion.caracteristica.nombre + ' - ' + '$' + producto.precioVenta}">
+                    <div class="portfolio-img-container">
+                        <img class="img-fluid" th:src="@{${producto.imagenPath}}" alt="Producto" />
+                    </div>
+                    <div class="portfolio-box-caption">
+                        <div class="project-category text-white-50" th:text="${producto.presentacion.caracteristica.nombre}"></div>
+                        <div class="project-name text-" th:text="${producto.nombre}"></div>
+                        <div class="project-price" th:text="'$' + ${producto.precioVenta}">$ </div>
+                    </div>
+                </a>
+            </div>
+
+            <div class="col-lg-3 col-sm-6">
+                <a class="portfolio-box" href="/img/logo/logo02.png" title="Pastas Luciana">
+                    <img class="img-fluid" src="/img/logo/logo02.png" alt="..." />
+                    <div class="portfolio-box-caption p-3">
+                        <div class="project-category text-white-50">Luciana</div>
+                        <div class="project-name">Pastas de Calidad</div>
+                    </div>
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Call to action-->
+<section class="text-white section-scroll" id="call">
+    <div class="bg-danger-red">
+        <div class="container px-4 px-lg-5 text-center">
+            <h2 class="mb-4">Pastas Luciana: El Corazón de los Colombianos, el Sabor de Italia</h2>
+            <p class="mb-4 fs-5">
+                Ven a conocer nuestra fábrica de pastas, donde la tradición italiana y la pasión colombiana se fusionan en cada bocado. ¡Te esperamos con los brazos abiertos!
+            </p>
+            <a class="text-white" href="https://maps.app.goo.gl/SnYUzhRr9qdfRfMX8"><i class="bi bi-geo-alt text-white"></i></a>
+        </div>
+    </div>
+</section>
+<!-- Contact-->
+<section class="section-scroll" id="contact">
+    <div class="container px-4 px-lg-5">
+        <div class="row gx-4 gx-lg-5 justify-content-center">
+            <div class="col-lg-8 col-xl-6 text-center">
+                <h2 class="mt-0">¡Pongámonos en contacto!</h2>
+                <hr class="divider" />
+                <p class="text-muted mb-5">¿Tienes alguna consulta sobre nuestros productos o quieres saber más? Envíanos un mensaje y te responderemos lo antes posible. ¡Estamos aquí para ayudarte!</p>
+            </div>
+        </div>
+        <div class="row gx-4 gx-lg-5 justify-content-center mb-5">
+            <div class="col-lg-6">
+                <form th:action="@{/leads/registrar}" method="post" onsubmit="return validateForm()">
+                    <div class="form-floating mb-3">
+                        <input class="form-control" id="name" name="nombre" type="text" placeholder="Ingresa tu nombre..." required />
+                        <label for="name">Nombre completo</label>
+                    </div>
+                    <div class="form-floating mb-3">
+                        <input class="form-control" id="email" name="email" type="email" placeholder="nombre@ejemplo.com" required />
+                        <label for="email">Correo electrónico</label>
+                    </div>
+                    <div class="form-floating mb-3">
+                        <input class="form-control" id="phone" name="n_celular" type="tel" placeholder="316-890-5214" required  maxlength="10" pattern="^[0-9]{10}$" />
+                        <label for="phone">Número de celular</label>
+                    </div>
+                    <div class="form-floating mb-3">
+                        <textarea class="form-control" id="message" name="mensaje" placeholder="Escribe tu mensaje aquí..." style="height: 10rem" required maxlength="255"></textarea>
+                        <label for="message">Mensaje</label>
+                    </div>
+                    <div class="d-grid">
+                        <button class="btn btn-primary btn-xl" type="submit">Enviar</button>
+                    </div>
+                </form>
+
+            </div>
+        </div>
+    </div>
+</section>
+
+<footer class="footer-container">
+    <div class="blurred-content">
+        <div class="container px-4 px-lg-5 text-center text-md-start text-white">
+            <div class="row justify-content-center align-items-center py-3">
+
+                <div class="col-md-4 mb-3 mb-md-0">
+                    <h5 class="fw-bold mb-2">Pastas Luciana</h5>
+                    <p class="mb-0">Tradición , sabor auténtico y calidad.</p>
+                </div>
+                <div class="col-md-4 mb-3 mb-md-0 text-md-center">
+                    <div class="d-flex justify-content-center gap-4">
+                        <div class="text-center">
+                            <i class="bi bi-geo-alt fs-4"></i>
+                            <p class="mb-0">Bogota, Colombia</p>
+                        </div>
+                        <div class="text-center">
+                            <i class="bi bi-envelope fs-4"></i>
+                            <p class="mb-0">pastasluciana2025@gmail.com</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 text-md-end">
+                    <p class="small mb-1">&copy; 2025 Pastas Luciana</p>
+                    <p class="small mb-0">Todos los derechos reservados</p>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</footer>
+<!-- Bootstrap core JS-->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+<!-- SimpleLightbox plugin JS-->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/SimpleLightbox/2.1.0/simpleLightbox.min.js"></script>
+<!-- Core theme JS-->
+<script src="js/index.js"></script>
+<!-- * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *-->
+<!-- * *                               SB Forms JS                               * *-->
+<!-- * * Activate your form at https://startbootstrap.com/solution/contact-forms * *-->
+<!-- * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * *-->
+<script src="https://cdn.startbootstrap.com/sb-forms-latest.js"></script>
+<script>
+    const imagenesFondos = [
+        'fondo1.jpg', 'fondo2.jpg', 'fondo3.jpg', 'fondo4.png',
+        'fondo5.jpg', 'fondo6.jpg', 'fondo7.jpg', 'fondo8.jpg', 'fondo9.jpg', 'fondo10.jpg'
+    ];
+
+    function cambiarFondo() {
+        const indiceAleatorio = Math.floor(Math.random() * imagenesFondos.length);
+        document.querySelector('.masthead').style.backgroundImage = `url('/img/fondos/${imagenesFondos[indiceAleatorio]}')`;
+    }
+
+    setInterval(cambiarFondo, 10000); // Cambia cada 10 segundos
+    cambiarFondo(); // Primera carga
+</script>
+<!-- SweetAlert2 -->
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<!-- Mostrar mensaje si se envió correctamente -->
+<script th:if="${leadSuccess}">
+    Swal.fire({
+        title: '¡Solicitud enviada!',
+        text: 'Gracias por contactarnos. Te responderemos pronto.',
+        icon: 'success',
+        confirmButtonText: 'Aceptar'
+    });
+</script>
+
+<!-- Mostrar mensaje si hubo error -->
+<script th:if="${leadError}">
+    Swal.fire({
+        title: 'Error al enviar',
+        text: 'Hubo un problema al procesar tu solicitud. Intenta nuevamente.',
+        icon: 'error',
+        confirmButtonText: 'Cerrar'
+    });
+</script>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const emailInput = document.getElementById("email");
+        const celularInput = document.getElementById("phone");
+        const messageInput = document.getElementById("message");
+
+        // Función para validar el correo
+        function esCorreoValido(correo) {
+            const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            return regex.test(correo);
+        }
+
+        // Función para validar el número de celular
+        function esCelularValido(celular) {
+            const regex = /^\d{10}$/;
+            return regex.test(celular);
+        }
+
+        // Función para validar el mensaje
+        function esMensajeValido(mensaje) {
+            return mensaje.length <= 255;
+        }
+
+        // Función para validar los campos en tiempo real
+        function validarCampo(input, tipo) {
+            input.addEventListener("input", function () {
+                const valor = input.value.trim();
+                let mensajeError = "";
+
+                if (tipo === "email") {
+                    if (!esCorreoValido(valor)) {
+                        mensajeError = "Formato de correo no válido.";
+                        input.setCustomValidity(mensajeError);
+                    } else {
+                        input.setCustomValidity("");
+                    }
+                }
+
+                if (tipo === "celular") {
+                    if (!esCelularValido(valor)) {
+                        mensajeError = "El número de celular debe tener exactamente 10 dígitos.";
+                        input.setCustomValidity(mensajeError);
+                    } else {
+                        input.setCustomValidity("");
+                    }
+                }
+
+                if (tipo === "mensaje") {
+                    if (!esMensajeValido(valor)) {
+                        mensajeError = "El mensaje no puede tener más de 255 caracteres.";
+                        input.setCustomValidity(mensajeError);
+                    } else {
+                        input.setCustomValidity("");
+                    }
+                }
+
+                // Reportamos la validez del campo para mostrar el mensaje de error
+                input.reportValidity();
+            });
+        }
+
+        // Llamada para cada campo
+        validarCampo(emailInput, "email");
+        validarCampo(celularInput, "celular");
+        validarCampo(messageInput, "mensaje");
+
+        // Validación al enviar el formulario
+        function validateForm() {
+            // Validar todos los campos antes de enviar
+            if (!esCorreoValido(emailInput.value.trim())) {
+                emailInput.setCustomValidity("El correo electrónico no tiene un formato válido.");
+                emailInput.reportValidity();
+                return false;
+            }
+
+            if (!esCelularValido(celularInput.value.trim())) {
+                celularInput.setCustomValidity("El número de celular debe tener exactamente 10 dígitos.");
+                celularInput.reportValidity();
+                return false;
+            }
+
+            if (!esMensajeValido(messageInput.value.trim())) {
+                messageInput.setCustomValidity("El mensaje no puede tener más de 255 caracteres.");
+                messageInput.reportValidity();
+                return false;
+            }
+
+            // Si todo es válido, enviar el formulario
+            return true;
+        }
+    });
+</script>
+
+</body>
+</html>
+

@@ -1,0 +1,290 @@
+-- Para la Venta (Salida de Stock)
+
+/*
+    Procedimiento Almacenado: procesar_venta
+
+    Descripción:
+    Este procedimiento se encarga de procesar una venta, actualizando los stocks de los productos y lotes involucrados, 
+    registrando el movimiento en el inventario y asegurando la consistencia de los datos.
+
+    Funcionalidad:
+    1. Se recibe como parámetro el ID de la venta (`venta_id`).
+    2. Se recorre cada producto y lote asociado a la venta a través de un cursor.
+    3. Para cada producto y lote:
+        a) Se registra un movimiento de tipo "Salida" en la tabla `movimiento_inventario`.
+        b) Se actualiza el `stock_lote` en la tabla `lote`, restando la cantidad vendida.
+        c) Se desactiva el lote si su stock llega a 0.
+        d) Se actualiza el `stock_total` en la tabla `producto`, restando la cantidad vendida.
+        e) Se obtiene el nuevo `stock_total` del producto y se actualiza su `estado_stock`:
+           - Si el `stock_total` es 15 o más, `estado_stock` se establece en 1 (disponible).
+           - Si el `stock_total` es menor a 15, `estado_stock` se establece en 0 (bajo stock).
+    4. Se utiliza una transacción (`START TRANSACTION`) para garantizar la integridad de los datos.
+    5. Al finalizar, se confirma la transacción con `COMMIT`.
+
+    Tablas involucradas:
+    - `venta_producto`: Contiene los productos vendidos en la venta y la cantidad que se le restara al lote y al stock total del producto.
+    - `lote`: Almacena la cantidad de productos en cada lote.
+    - `producto`: Contiene el stock total de cada producto.
+    - `movimiento_inventario`: Registra cada entrada o salida de productos del inventario.
+
+    Parámetros:
+    - `venta_id` (INT): Identificador de la venta a procesar.
+
+    Autor: [Tu Nombre o Equipo]
+    Fecha de Creación: [Fecha de Creación]
+    Última Modificación: [Fecha de Modificación]
+
+    CALL procesar_venta(@venta_id);
+    DROP PROCEDURE IF EXISTS procesar_venta;
+*/
+DELIMITER //
+
+CREATE PROCEDURE procesar_venta(
+    IN venta_id INT
+)
+BEGIN
+    DECLARE done INT DEFAULT 0;
+    DECLARE lote_id INT;
+    DECLARE producto_id INT;
+    DECLARE cantidad INT;
+    DECLARE nuevo_stock_total INT;
+    DECLARE lote_nombre VARCHAR(50);
+
+    -- Cursor para recorrer todos los productos y lotes de la venta
+    DECLARE cur CURSOR FOR 
+    SELECT vp.lote_id, vp.producto_id, vp.cantidad 
+    FROM venta_producto vp
+    WHERE vp.venta_id = venta_id;
+
+    -- Manejador de errores
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = 1;
+
+    -- Iniciar transacción
+    START TRANSACTION;
+
+    -- Abrir cursor
+    OPEN cur;
+
+    read_loop: LOOP
+        FETCH cur INTO lote_id, producto_id, cantidad;
+        IF done THEN
+            LEAVE read_loop;
+        END IF;
+
+        -- Obtener el nombre del lote
+        SELECT lote INTO lote_nombre FROM lote WHERE id = lote_id;
+
+        -- Insertar el movimiento en el inventario con el nombre del lote
+        INSERT INTO movimiento_inventario (tipo_movimiento, cantidad, lote, producto_id) 
+        VALUES ('Salida', cantidad, lote_nombre, producto_id);
+
+        -- Restar stock del lote sin permitir valores negativos y desactivarlo si llega a 0
+        UPDATE lote 
+        SET stock_lote = GREATEST(stock_lote - cantidad, 0)
+        WHERE id = lote_id;
+
+        -- Si el stock del lote llega a 0, cambiar su estado a 0 (inactivo)
+        UPDATE lote 
+        SET estado = 0
+        WHERE id = lote_id AND stock_lote = 0;
+
+        -- Actualizar el stock total del producto
+        UPDATE producto 
+        SET stock_total = GREATEST(stock_total - cantidad, 0)
+        WHERE id = producto_id;
+
+        -- Obtener el nuevo stock total del producto
+        SELECT stock_total INTO nuevo_stock_total FROM producto WHERE id = producto_id;
+
+        -- Actualizar estado_stock del producto basado en stock_total
+        UPDATE producto 
+        SET estado_stock = IF(nuevo_stock_total >= 15, 1, 0)
+        WHERE id = producto_id;
+
+    END LOOP;
+
+    -- Cerrar cursor
+    CLOSE cur;
+
+    -- Confirmar la transacción
+    COMMIT;
+
+END //
+
+DELIMITER ;
+
+
+
+
+
+/*
+🔹 📝 Reglas que sigue el procedimiento
+✅ Si la venta cambia a 0 (anulada):
+    ✔ La cantidad vendida se suma al stock_total del producto.
+    ✔ La cantidad vendida se suma al stock_lote del lote.
+
+✅ Si la venta cambia a 1 (activa):
+    ✔ La cantidad vendida se resta del stock_total del producto (sin permitir valores negativos).
+    ✔ La cantidad vendida se resta del stock_lote del lote (sin permitir valores negativos).
+
+✅ Seguridad:
+    ✔ Se asegura que stock_total y stock_lote nunca sean negativos.
+    ✔ Usa transacciones para evitar inconsistencias.
+    ✔ Maneja errores si la venta no existe.
+🔹 🚀 Mejoras agregadas:
+✅ Actualiza estado_stock en producto:
+    ✔ Si stock_total ≥ 15, estado_stock = 1 (suficiente stock).
+    ✔ Si stock_total < 15, estado_stock = 0 (bajo stock).
+
+✅ Cambia estado en lote si stock_lote = 0:
+    ✔ Si el stock_lote de un lote llega a 0, su estado cambia a 0 (inactivo).
+
+✅ Optimización:
+    ✔ Evita stocks negativos con GREATEST(stock_total - cantidad, 0).
+    ✔ Usa transacciones para mantener la consistencia.
+
+    -- Verificar si la venta existe
+    SELECT COUNT(*) INTO venta_existe FROM ventas WHERE id = venta_id;
+    IF venta_existe = 0 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Venta no encontrada';
+    END IF;
+
+    CALL actualizar_stock_por_venta(@venta_id,estado);
+    DROP PROCEDURE IF EXISTS actualizar_stock_por_venta;
+*/
+DELIMITER //
+
+CREATE PROCEDURE actualizar_stock_estado_venta(
+    IN venta_id INT, 
+    IN nuevo_estado TINYINT(1)
+)
+BEGIN
+    DECLARE done INT DEFAULT 0;
+    DECLARE producto_id INT;
+    DECLARE lote_id INT;
+    DECLARE cantidad INT;
+    DECLARE venta_existe INT DEFAULT 0;
+    DECLARE nuevo_stock INT;
+    DECLARE lote_nombre VARCHAR(50);
+
+    -- Cursor para recorrer todos los productos vendidos en la venta
+    DECLARE cur CURSOR FOR 
+    SELECT vp.producto_id, vp.lote_id, vp.cantidad 
+    FROM venta_producto vp
+    WHERE vp.venta_id = venta_id;
+
+    -- Manejador de errores para salir del cursor
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = 1;
+
+    -- Iniciar transacción
+    START TRANSACTION;
+
+    -- Abrir cursor
+    OPEN cur;
+
+    read_loop: LOOP
+        FETCH cur INTO producto_id, lote_id, cantidad;
+        IF done THEN
+            LEAVE read_loop;
+        END IF;
+
+        -- Obtener el nombre del lote
+        SELECT lote INTO lote_nombre FROM lote WHERE id = lote_id;
+
+        -- Si la venta se anula (estado = 0), se debe SUMAR la cantidad de vuelta
+        IF nuevo_estado = 0 THEN
+            -- Sumar stock total del producto
+            UPDATE producto 
+            SET stock_total = stock_total + cantidad
+            WHERE id = producto_id;
+
+            -- Sumar stock del lote
+            UPDATE lote 
+            SET stock_lote = stock_lote + cantidad
+            WHERE id = lote_id;
+
+            -- Insertar el movimiento en el inventario cuando la venta es anulada, con la fecha y hora
+            INSERT INTO movimiento_inventario (tipo_movimiento, cantidad, lote, producto_id, fecha_hora) 
+            VALUES ('Entrada-Venta anulada', cantidad, lote_nombre, producto_id, NOW());
+        
+        -- Si la venta se activa (estado = 1), se debe RESTAR la cantidad
+        ELSEIF nuevo_estado = 1 THEN
+            -- Restar stock total del producto sin permitir valores negativos
+            UPDATE producto 
+            SET stock_total = GREATEST(stock_total - cantidad, 0)
+            WHERE id = producto_id;
+
+            -- Restar stock del lote sin permitir valores negativos
+            UPDATE lote 
+            SET stock_lote = GREATEST(stock_lote - cantidad, 0)
+            WHERE id = lote_id;
+
+            -- Insertar el movimiento en el inventario cuando la venta es activada, con la fecha y hora
+            INSERT INTO movimiento_inventario (tipo_movimiento, cantidad, lote, producto_id, fecha_hora) 
+            VALUES ('Salida-Venta activada', cantidad, lote_nombre, producto_id, NOW());
+
+        END IF;
+
+        -- Actualizar estado_stock del producto basado en stock_total
+        UPDATE producto 
+        SET estado_stock = IF(stock_total >= 15, 1, 0)
+        WHERE id = producto_id;
+
+        -- Obtener nuevo stock del lote
+        SELECT stock_lote INTO nuevo_stock FROM lote WHERE id = lote_id;
+
+        -- Actualiza el estado del lote bon base al estock lote
+        UPDATE lote
+        SET estado = IF(nuevo_stock > 0, 1, 0)
+        WHERE id = lote_id;
+
+    END LOOP;
+
+    -- Cerrar cursor
+    CLOSE cur;
+
+    -- Confirmar transacción
+    COMMIT;
+
+END //
+
+DELIMITER ;
+
+-- datos de brueba venta 
+-- Insertar una venta con estado activo (1)
+INSERT INTO ventas (fecha_hora, estado, total)
+VALUES (NOW(), 1, 500.00);
+
+-- Guardar el id de la venta generada:
+SET @venta_id = LAST_INSERT_ID();
+
+-- Insertar Productos en la Venta (usando los lotes ya creados)
+INSERT INTO venta_producto (venta_id, producto_id, lote_id, cantidad)
+VALUES 
+(@venta_id, 1, @lote1_id, 5),
+(@venta_id, 2, @lote2_id, 10);
+
+-- Ejecutar el Procedimiento Almacenado para Registrar la Venta
+CALL procesar_venta(@venta_id);
+
+-- Verificar Movimiento de Inventario
+SELECT * FROM movimiento_inventario;
+
+-- Verificar Stock de los Productos
+SELECT id, nombre, stock_total, estado_stock FROM producto;
+
+-- Verificar Stock de los Lotes
+SELECT * FROM lote;
+
+
+CALL actualizar_stock_por_venta(@venta_id, 0);
+
+-- Verificar Movimiento de Inventario
+SELECT * FROM movimiento_inventario;
+
+-- Verificar Stock de los Productos después de la anulación
+SELECT id, nombre, stock_total, estado_stock FROM producto;
+
+-- Verificar Stock de los Lotes después de la anulación
+SELECT * FROM lote;
+

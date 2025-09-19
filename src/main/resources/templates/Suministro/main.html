@@ -1,0 +1,72 @@
+<!-- templates/Suministro/main.html -->
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="UTF-8">
+  <title>Suministros</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet">
+</head>
+<body>
+<div class="container-fluid px-4">
+  <h1 class="mt-4 text-success">
+    <span class="material-symbols-outlined me-2 fs-1">box</span>
+    Suministros
+  </h1>
+  <ol class="breadcrumb mb-4">
+    <li class="breadcrumb-item"><a href="/dashboard">Inicio</a></li>
+    <li class="breadcrumb-item active">Suministros</li>
+  </ol>
+
+  <div class="mb-4">
+    <a sec:authorize="hasAuthority('crear-suministro')" th:href="@{/suministros/create}">
+      <button type="button" class="btn btn-success">Crear suministro</button>
+    </a>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <i class="fas fa-table me-1"></i>
+      Lista de suministros
+    </div>
+    <div class="card-body">
+      <table id="datatablesSimple" class="table table-striped fs-6">
+        <thead>
+        <tr>
+          <th>Codigo</th>
+          <th>Empleado</th>
+          <th>Proveedor</th>
+          <th>Fecha / hora</th>
+          <th>Total</th>
+          <th>Estado Suministro</th>
+          <th>Estado</th>
+          <th>Acciones</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="s : ${suministros}">
+          <td th:text="${s.codigo}"></td>
+          <td th:text="${s.empleado.cuenta.nombreUser + ' (' + s.empleado.cuenta.rol.nombre + ')'}"></td>
+          <td th:text="${s.proveedor.datosPersona.razonSocial}" ></td>
+          <td th:text="${#temporals.format(s.fechaHora, 'dd/MM/yyyy HH:mm')}"></td>
+          <td th:text="${s.total}"></td>
+          <td th:text="${s.estadoSuministro}" ></td>
+          <td>
+            <span th:text="${s.estado ? 'Activo' : 'Anulado'}"
+                  th:classappend="${s.estado ? 'text-success' : 'text-danger'}"></span>
+          </td>
+          <td>
+            <div class="d-flex justify-content-around">
+              <form sec:authorize="hasAuthority('eliminar-suministro')" th:action="@{/suministros/delete/{id}(id=${s.id})}" method="post" style="display:inline;">
+                <button type="submit" class="btn btn-danger btn-sm">Eliminar</button>
+              </form>
+              <a sec:authorize="hasAuthority('mostrar-suministro')" th:href="@{/suministros/details/{id}(id=${s.id})}"  class="btn btn-success btn-sm" >Ver Detalles</a>
+            </div>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="UTF-8">
+  <title>Empleados</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC"
+        crossorigin="anonymous">
+</head>
+<body>
+<div class="container-fluid px-4">
+  <h1 class="mt-4 text-success">
+    <span class="material-symbols-outlined me-2 fs-1">groups</span>
+    Empleados
+  </h1>
+  <ol class="breadcrumb mb-4">
+    <li class="breadcrumb-item"><a href="/dashboard">Inicio</a></li>
+    <li class="breadcrumb-item active">Empleados</li>
+  </ol>
+
+  <div class="mb-4">
+    <a sec:authorize="hasAuthority('crear-user')" href="/empleados/create">
+      <button type="button" class="btn btn-success">Añadir nuevo empleado</button>
+    </a>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <i class="fas fa-table me-1"></i>
+      Tabla de empleados
+    </div>
+    <div class="card-body">
+      <table id="datatablesSimple" class="table table-striped fs-6">
+        <thead>
+        <tr>
+          <th>Nombre</th>
+          <th>Email</th>
+          <th>Rol</th>
+          <th>Estado</th>
+          <th>Acciones</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="empleado : ${empleados}">
+          <td th:text="${empleado.cuenta.nombreUser}"></td>
+          <td th:text="${empleado.cuenta.email}"></td>
+          <td th:text="${empleado.cuenta.rol.nombre}"></td>
+          <td>
+            <span th:text="${empleado.cuenta.estado == 1 ? 'Activo' : 'Inactivo'}"
+                  th:classappend="${empleado.cuenta.estado == 1 ? 'text-success' : 'text-danger'}"></span>
+          </td>
+          <td>
+            <div class="d-flex gap-2">
+              <a sec:authorize="hasAuthority('editar-user')" th:href="@{/empleados/edit/{id}(id=${empleado.id})}" class="btn btn-secondary btn-sm">Editar</a>
+
+              <form sec:authorize="hasAuthority('eliminar-user')" th:action="@{/empleados/delete/{id}(id=${empleado.id})}" method="post" style="display:inline;">
+                <button type="submit" class="btn btn-danger btn-sm">Eliminar</button>
+              </form>
+
+              <form sec:authorize="hasAuthority('estado-user')" th:action="@{/empleados/estado/{id}(id=${empleado.id})}" method="post" style="display:inline;">
+                <button type="submit"
+                        th:text="${empleado.cuenta.estado == 1 ? 'Desactivar' : 'Activar'}"
+                        th:class="${empleado.cuenta.estado == 1 ? 'btn btn-warning btn-sm' : 'btn btn-success btn-sm'}">
+                </button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+</body>
+</html>

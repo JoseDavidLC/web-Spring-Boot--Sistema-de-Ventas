@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Reporte de Ventas</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@2.9.4"></script>
+  <style>
+    .chart-container {
+      height: auto; /* Esto permitirá que la gráfica se ajuste automáticamente */
+      position: relative;
+    }
+    /* Ajuste de márgenes para las tablas en el PDF */
+    table, th, td {
+      margin: 0;
+      padding: 5px;
+      border: 1px solid #ccc;
+      border-collapse: collapse;
+    }
+
+    .card-header {
+      font-size: 1.1rem;
+      font-weight: bold;
+    }
+
+    .card-body {
+      padding: 1rem;
+    }
+
+    .card {
+      margin-bottom: 1rem;
+    }
+      /* Impide que las filas de la tabla se dividan en varias páginas */
+  #contenidoPDF table {
+    border-collapse: collapse;
+    width: 100%;
+  }
+
+  #contenidoPDF table tr {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+
+  #contenidoPDF table td,
+  #contenidoPDF table th {
+    word-wrap: break-word;
+    white-space: normal;
+  }
+
+  /* También evita corte de tarjetas o secciones entre páginas */
+  .card {
+    page-break-inside: avoid;
+    break-inside: avoid;
+  }
+  </style>
+
+</head>
+<body class="bg-light">
+<div class="container-fluid px-4">
+  <h1 class="mt-4 text-success">
+    <span class="material-symbols-outlined me-2 fs-1">storefront</span>
+    Reporte General de Ventas
+  </h1>
+  <ol class="breadcrumb mb-4">
+    <li class="breadcrumb-item"><a href="/dashboard">Inicio</a></li>
+    <li class="breadcrumb-item"><a href="/ventas">Ventas</a></li>
+    <li class="breadcrumb-item active">Reporte-Ventas</li>
+  </ol>
+
+  <div class="container text-end mb-3">
+    <button class="btn btn-danger" onclick="generarPDF()"><span class="material-symbols-outlined">picture_as_pdf</span>Descargar PDF</button>
+  </div>
+
+</div>
+
+<div class="container text-center">
+  <form method="get" action="/reporte-ventas" class="row g-3 mb-4">
+    <div class="col-md-4">
+      <label for="mes" class="form-label fw-bold">Mes</label>
+      <select id="mes" name="mes" class="form-select">
+        <option value="">Todos</option>
+        <option value="JANUARY" th:selected="${mes == 'JANUARY'}">Enero</option>
+        <option value="FEBRUARY" th:selected="${mes == 'FEBRUARY'}">Febrero</option>
+        <option value="MARCH" th:selected="${mes == 'MARCH'}">Marzo</option>
+        <option value="APRIL" th:selected="${mes == 'APRIL'}">Abril</option>
+        <option value="MAY" th:selected="${mes == 'MAY'}">Mayo</option>
+        <option value="JUNE" th:selected="${mes == 'JUNE'}">Junio</option>
+        <option value="JULY" th:selected="${mes == 'JULY'}">Julio</option>
+        <option value="AUGUST" th:selected="${mes == 'AUGUST'}">Agosto</option>
+        <option value="SEPTEMBER" th:selected="${mes == 'SEPTEMBER'}">Septiembre</option>
+        <option value="OCTOBER" th:selected="${mes == 'OCTOBER'}">Octubre</option>
+        <option value="NOVEMBER" th:selected="${mes == 'NOVEMBER'}">Noviembre</option>
+        <option value="DECEMBER" th:selected="${mes == 'DECEMBER'}">Diciembre</option>
+        <!-- Agregar el resto de los meses -->
+      </select>
+    </div>
+    <div class="col-md-4">
+      <label for="estadoVenta" class="form-label fw-bold">Estado de Venta</label>
+      <select id="estadoVenta" name="estadoVenta" class="form-select">
+        <option value="">Todos</option>
+        <option value="GENERADA" th:selected="${estadoVenta == 'GENERADA'}">Generada</option>
+        <option value="PROCESADA" th:selected="${estadoVenta == 'PROCESADA'}">Procesada</option>
+        <option value="ENVIADA" th:selected="${estadoVenta == 'ENVIADA'}">Enviada</option>
+        <option value="RECIBIDA" th:selected="${estadoVenta == 'RECIBIDA'}">Recibida</option>
+      </select>
+    </div>
+    <div class="col-md-4">
+      <label for="estadoPago" class="form-label fw-bold">Estado de Pago</label>
+      <select id="estadoPago" name="estadoPago" class="form-select">
+        <option value="">Todos</option>
+        <option value="PENDIENTE" th:selected="${estadoPago == 'PENDIENTE'}">Pendiente</option>
+        <option value="CANCELADO" th:selected="${estadoPago == 'CANCELADO'}">Cancelado</option>
+      </select>
+    </div>
+    <div class="col-md-4 align-self-end d-flex gap-2">
+      <button type="submit" class="btn btn-primary">Filtrar</button>
+      <a href="/reporte-ventas" class="btn btn-secondary">Limpiar Filtros</a>
+    </div>
+  </form>
+</div>
+
+<div class="container mt-5 bg-light py-3" id="contenidoPDF">
+
+  <!-- Estadísticas de ventas por mes -->
+  <div class="row mb-4">
+    <div class="col-md-6">
+      <div class="card shadow-sm">
+        <div class="card-header bg-primary text-white">Ventas por Mes</div>
+        <ul class="list-group list-group-flush" th:each="entry : ${ventasPorMes}">
+          <li class="list-group-item d-flex justify-content-between">
+            <span th:text="${entry.key}"></span>
+            <span th:text="${entry.value}"></span>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="col-md-6">
+      <div class="card shadow-sm">
+        <div class="card-header bg-success text-white">Estado de Venta</div>
+        <ul class="list-group list-group-flush" th:each="entry : ${estadoVentaStats}">
+          <li class="list-group-item d-flex justify-content-between">
+            <span th:text="${entry.key}"></span>
+            <span th:text="${entry.value}"></span>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="col-md-6">
+      <div class="card shadow-sm">
+        <div class="card-header bg-danger text-white">Estado de Pago</div>
+        <ul class="list-group list-group-flush" th:each="entry : ${estadoPagoStats}">
+          <li class="list-group-item d-flex justify-content-between">
+            <span th:text="${entry.key}"></span>
+            <span th:text="${entry.value}"></span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gráfico combinado de ventas -->
+  <div class="card shadow-sm mb-5">
+    <div class="card-header bg-secondary text-white">Gráfica de Ventas</div>
+    <div class="card-body" style="height: 400px;">
+      <canvas id="ventaChart"></canvas>
+    </div>
+  </div>
+
+  <script th:inline="javascript">
+    const ventasPorMes = [[${ventasPorMes}]];
+    const estadoVentaStats = [[${estadoVentaStats}]];
+    const estadoPagoStats = [[${estadoPagoStats}]];
+
+    const mesLabels = Object.keys(ventasPorMes);
+    const mesValues = Object.values(ventasPorMes);
+
+    const estadoVentaLabels = Object.keys(estadoVentaStats);
+    const estadoVentaValues = Object.values(estadoVentaStats);
+
+    new Chart(document.getElementById('ventaChart'), {
+      type: 'bar',
+      data: {
+        labels: [...mesLabels, ...estadoVentaLabels],
+        datasets: [
+          {
+            label: 'Ventas por Mes',
+            data: [...mesValues, ...new Array(estadoVentaLabels.length).fill(0)],
+            backgroundColor: 'rgba(13, 110, 253, 0.6)',
+            borderColor: 'rgba(13, 110, 253, 1)',
+            borderWidth: 1
+          },
+          {
+            label: 'Ventas Generadas',
+            data: [...new Array(mesLabels.length).fill(0), ...estadoVentaLabels.map(label => label === 'GENERADA' ? estadoVentaStats[label] : 0)],
+            backgroundColor: 'rgba(25, 135, 84, 0.6)',
+            borderColor: 'rgba(25, 135, 84, 1)',
+            borderWidth: 1
+          },
+          {
+            label: 'Ventas Procesadas',
+            data: [...new Array(mesLabels.length).fill(0), ...estadoVentaLabels.map(label => label === 'PROCESADA' ? estadoVentaStats[label] : 0)],
+            backgroundColor: 'rgba(220, 53, 69, 0.6)',
+            borderColor: 'rgba(220, 53, 69, 1)',
+            borderWidth: 1
+          },
+          {
+            label: 'Ventas Enviadas',
+            data: [...new Array(mesLabels.length).fill(0), ...estadoVentaLabels.map(label => label === 'ENVIADA' ? estadoVentaStats[label] : 0)],
+            backgroundColor: 'rgba(255, 159, 64, 0.6)',  // Naranja
+            borderColor: 'rgba(255, 159, 64, 1)',
+            borderWidth: 1
+          },
+          {
+            label: 'Ventas Recibidas',
+            data: [...new Array(mesLabels.length).fill(0), ...estadoVentaLabels.map(label => label === 'RECIBIDA' ? estadoVentaStats[label] : 0)],
+            backgroundColor: 'rgba(255, 193, 7, 0.6)',  // Amarillo
+            borderColor: 'rgba(255, 193, 7, 1)',
+            borderWidth: 1
+          }
+        ]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            display: true
+          },
+          tooltip: {
+            callbacks: {
+              label: function(context) {
+                return ` ${context.label}: ${context.raw} ventas`;
+              }
+            }
+          }
+        },
+        scales: {
+          yAxes: [{
+            ticks: {
+              beginAtZero: true,
+              precision: 0
+            }
+          }]
+        }
+      }
+    });
+  </script>
+
+
+  <!-- Listado de Ventas -->
+  <div class="card shadow-sm mt-5">
+    <div class="card-header bg-dark text-white">Listado General de Ventas</div>
+    <div class="card-body">
+      <div class="table-responsive">
+        <table class="table table-bordered table-hover">
+          <thead class="table-light">
+          <tr>
+            <th>#</th>
+            <th>Codigo</th>
+            <th>Fecha</th>
+            <th>Cliente</th>
+            <th>Monto Total</th>
+            <th>Estado Venta</th>
+            <th>Estado Pago</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr th:each="venta, iStat : ${ventas}">
+            <td th:text="${iStat.index + 1}"></td>
+            <td th:text="${venta.codigo}"></td>
+            <td th:text="${#temporals.format(venta.fechaHora, 'dd/MM/yyyy HH:mm')}"></td>
+            <td th:text="${venta.cliente.datosPersona.razonSocial}"></td>
+            <td th:text="${venta.Total}"></td>
+            <td th:text="${venta.estadoVenta}"></td>
+            <td th:text="${venta.estadoPago}"></td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+
+
+</div>
+
+<script src="https://rawcdn.githack.com/eKoopmans/html2pdf/master/dist/html2pdf.bundle.min.js"></script>
+<!--script>
+  function generarPDF() {
+    const element = document.getElementById('contenidoPDF');
+    const opt = {
+      margin: 0.5,
+      filename: 'reporte-clientes.pdf',
+      image: { type: 'jpeg', quality: 0.98 },
+      html2canvas: { scale: 2 },
+      jsPDF: { unit: 'in', format: 'a4', orientation: 'landscape' }
+    };
+
+
+    html2pdf().set(opt).from(element).save().then(() => {
+      // Restaurar canvas después de generar el PDF
+      canvas.style.display = 'block';
+      img.remove();
+    });
+  }
+</script-->
+<script>
+  function generarPDF() {
+  const element = document.getElementById('contenidoPDF');
+
+  // Ajustamos las opciones del PDF
+  const opt = {
+    margin: [0.25, 0.5, 0.25, 0.5], // Ajustar márgenes (arriba, derecha, abajo, izquierda)
+    filename: 'reporte-clientes.pdf',
+    image: { type: 'jpeg', quality: 0.98 },
+    html2canvas: {
+      scale: 2,
+      useCORS: true, // Permitir cargar imágenes CORS
+      letterRendering: true,
+    },
+    jsPDF: {
+      unit: 'in',
+      format: 'a4',
+      orientation: 'landscape', // Cambiar a 'portrait' si prefieres vertical
+    }
+  };
+
+  // Configurar el tamaño de la gráfica para que no se corte
+  // y aplicar el ajuste en las tablas de ventas
+  html2pdf().set(opt).from(element).save().then(() => {
+    // Restaurar canvas después de generar el PDF
+    canvas.style.display = 'block';
+    img.remove();
+  });
+}
+
+</script>
+</body>
+</html>

@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.w3.org/1999/xhtml">
+<head>
+    <meta charset="UTF-8">
+    <link th:href="@{/css/styles.css}" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        .btn-green {
+          background-color: #5CAB6B; /* ejemplo de verde suave */
+        }
+        .btn-green:hover {
+        background-color: #4a8a54; /* verde más oscuro para hover */
+        color: white;
+        }
+        .btn-red {
+          background-color: #DA5C60;
+        }
+        .btn-red:hover {
+          background-color: #b8464a; /* un rojo más oscuro para el hover */
+          color: white; /* mantiene el texto blanco */
+        }
+        .blurred-bg {
+          background: rgba(255, 255, 255, 0.4);
+          background: rgba(0, 0, 0, 0.7);
+          backdrop-filter: blur(0px);
+          height:100%;
+          padding:80px;
+          z-index: 1;
+        }
+    </style>
+</head>
+<body>
+<div class="container-fluid px-4">
+    <h1 class="mt-4 title text-success">
+        <span class="material-symbols-outlined me-2 fs-1">box_add</span>
+        Crear Salida de Insumos
+    </h1>
+    <ol class="breadcrumb mb-4">
+        <li class="breadcrumb-item"><a href="/dashboard">Inicio</a></li>
+        <li class="breadcrumb-item"><a href="/insumos">Insumos</a></li>
+        <li class="breadcrumb-item active">Crear Salida de Insumos</li>
+    </ol>
+</div>
+
+<div th:if="${error}" class="alert alert-danger" role="alert">
+    <span th:utext="${error}"></span>
+</div>
+
+<div class="container-fluid">
+
+    <div class="row">
+        <!-- Lista de productos -->
+        <div class="col-xl-7">
+            <div class="card mb-4">
+                <div class="card-header bg-success text-white">
+                    <h4 class="text-center">Productos</h4>
+                </div>
+                <div class="card-body">
+                    <!--Filtrar  productos por categoria marca y presentacion -->
+                    <!-- Botones para mostrar/ocultar y limpiar -->
+                    <div class="d-flex justify-content-end mb-2">
+                        <button class="btn btn-outline-secondary me-2" type="button" onclick="toggleFiltros()">
+                            <i class="fa-solid fa-filter me-1"></i> Mostrar / Ocultar filtros
+                        </button>
+                        <button class="btn btn-outline-secondary" type="button" onclick="limpiarFiltros()">
+                            <i class="fa-solid fa-eraser me-1"></i> Limpiar filtros
+                        </button>
+                    </div>
+
+                    <!-- Filtros -->
+                    <div id="contenedor-filtros" class="row mb-3 d-none">
+                        <div class="col-md-4">
+                            <label class="form-label">Filtrar por Marca</label>
+                            <select id="filtro-marca" class="form-select">
+                                <option value="">Todas</option>
+                                <option th:each="m : ${marcas}" th:value="${m.caracteristica.nombre}" th:text="${m.caracteristica.nombre}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Filtrar por Categoría</label>
+                            <select id="filtro-categoria" class="form-select">
+                                <option value="">Todas</option>
+                                <option th:each="c : ${categorias}" th:value="${c.caracteristica.nombre}" th:text="${c.caracteristica.nombre}"></option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Filtrar por Presentación</label>
+                            <select id="filtro-presentacion" class="form-select">
+                                <option value="">Todas</option>
+                                <option th:each="p : ${presentaciones}" th:value="${p.caracteristica.nombre}" th:text="${p.caracteristica.nombre}"></option>
+                            </select>
+                        </div>
+
+                    </div>
+
+                    <div class="row" id="productos-lista">
+                        <!-- Iterar productos aquí box productos -->
+                        <div class="col-md-4 mb-4"
+                             th:each="producto : ${productos}"
+                             th:attr="data-marca=${producto.marca.caracteristica.nombre},
+                                    data-categoria=${producto.categoria.caracteristica.nombre},
+                                    data-presentacion=${producto.presentacion.caracteristica.nombre}">
+                            <div class="card h-100 shadow-sm">
+                                <img th:src="@{${producto.imagenPath}}"
+                                     class="card-img-top p-2"
+                                     alt="Producto"
+                                     style="height: 300px; object-fit: cover;">
+
+                                <div class="card-body d-flex flex-column">
+                                    <div class="mt-auto">
+                                        <div>
+                                            <h5 class="card-title" th:text="${producto.nombre}">Nombre del producto</h5>
+                                            <p><span th:text="${producto.presentacion.caracteristica.nombre}" ></span></p>
+                                        </div>
+                                    </div>
+                                    <!--h5 class="card-title" th:text="${producto.nombre}">Nombre del producto</h5-->
+                                    <p class="card-text text-success fw-bold">
+                                        $<span th:text="${producto.precioCompra}">0.00</span>
+                                    </p>
+
+                                    <div class="mt-auto d-flex justify-content-between">
+
+                                        <a href="javascript:void(0);"
+                                           class="btn btn-sm btn-green text-white"
+                                           th:attr="onclick=|agregarAlCarrito('${producto.id}', '${producto.nombre}', '${producto.imagenPath}', '${producto.precioCompra}', '${producto.presentacion.caracteristica.nombre}' , ${producto.stockTotal}, ${producto.estadoStock})|">
+                                            <i class="fa-solid fa-cart-plus me-1"></i>Agregar
+                                        </a>
+
+
+                                        <!-- Detalles -->
+                                        <a href="#"
+                                           class="btn btn-sm btn-outline-secondary"
+                                           th:attr="onclick=|mostrarDetallesProducto(${producto.id})|"
+                                           title="Ver detalles">
+                                            <i class="fa-solid fa-circle-info me-1"></i>Detalles
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Fin iteración -->
+                    </div>
+
+                    <div id="mensaje-no-productos" class="alert alert-danger text-center" style="display: none;">
+                        No hay productos que coincidan con los filtros seleccionados.
+                    </div>
+
+                </div>
+            </div>
+        </div>
+
+        <!-- Carrito / Datos Generales -->
+        <div class="col-xl-5">
+            <div class="card">
+                <div class="card-header bg-success text-white text-center">
+                    <h4><span class="material-symbols-outlined me-1 fs-4">shopping_cart</span>Carrito Insumos</h4>
+                </div>
+                <div class="card-body">
+                    <!--Lo que recibe el DAO-->
+                    <form th:action="@{/insumos/store}" method="post">
+
+                        <div class="mb-3">
+                            <label for="fecha" class="form-label">Fecha actual</label>
+                            <input type="date" class="form-control" id="fecha" readonly>
+                        </div>
+
+
+                        <div id="carrito-contenedor"></div>
+
+
+
+                        <h5>Total: $<span id="total">0.00</span></h5>
+                        <input type="hidden" name="total" id="input-total">
+
+                        <button type="submit" class="btn btn-success w-100 mt-3" disabled>Crear Salida</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<template id="template-carrito-item">
+    <div class="card mb-3 shadow-sm p-2 border rounded-4 position-relative">
+        <button type="button" class="btn-close position-absolute top-0 end-0 m-2" onclick="eliminarDelCarrito('__id__')"></button>
+        <div class="row g-2 align-items-center">
+
+            <!-- Columna izquierda (texto y controles) -->
+            <div class="col-8">
+                <strong class="d-block mb-1">__nombre__</strong>
+                <small class="text-muted d-block mb-1">Presentación: __presentacion__</small>
+
+                <div class="mb-1 d-flex align-items-center">
+                    <label class="form-label small mb-0">Cantidad</label>
+                    <input type="number" class="form-control form-control-sm" style="width: 20%;" min="1"
+                           name="producto[__id__].cantidad" value="1"
+                           onchange="actualizarCantidad('__id__', this.value)">
+                    <strong class="d-block mb-1">/und:$ __precio__</strong>
+                </div>
+
+                <div class="mb-1">
+                    <label class="form-label small mb-0">Subtotal:</label>
+                    <div class="fw-bold text-success">$<span id="subtotal-__id__">0.00</span></div>
+                </div>
+
+                <div class="mb-1">
+                    <label class="form-label small mb-0">Lote</label>
+                    <select class="form-select form-select-sm lote-select w-75"
+                            name="producto[__id__].loteId" required
+                            onchange="actualizarLote('__id__', this.value)">
+                        <option value="">Cargando lotes...</option>
+                    </select>
+                </div>
+
+                <!--input type="hidden" name="producto[__id__].productoId" value="__id__"-->
+                <input type="hidden" name="producto[__id__].productoId" value="__productoId__">
+                <input type="hidden" id="precio-[__id__]" name="producto[__id__].precioUnitario" value="__precio__">
+            </div>
+
+            <!-- Columna derecha (imagen) -->
+            <div class="col-4 text-end">
+                <img src="__imagen__" alt="img" class="rounded img-fluid"
+                     style="max-height: 100%; object-fit: cover;">
+            </div>
+        </div>
+    </div>
+</template>
+
+<!--Modal detalles de producto-->
+<div class="modal fade blurred-bg" id="modalDetallesProducto" tabindex="-1" aria-labelledby="modalDetallesProductoLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header bg-secondary text-white">
+                <h5 class="modal-title" id="modalDetallesProductoLabel">Detalles del Producto</h5>
+                <button type="button" class="btn-close text-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Info básica producto -->
+                <div class="d-flex flex-row-reverse mb-3" style="gap: 15px;">
+                    <!-- Imagen a la derecha -->
+                    <div class="w-50">
+                        <img id="modalProductoImagen" src="" alt="Imagen producto"
+                             class="w-100" >
+                    </div>
+
+                    <!-- Detalles a la izquierda -->
+                    <div class="w-50">
+                        <h4 id="modalProductoNombre"></h4>
+                        <p><b>Presentación:</b> <span id="modalProductoPresentacion"></span></p>
+                        <p><b>Precio Venta:</b> $<span id="modalProductoPrecioVenta"></span></p>
+                        <p><b>Stock Total:</b> <span id="modalProductoStockTotal"></span></p>
+                        <p><b>Estado Stock:</b> <span id="modalProductoEstadoStock"></span></p>
+                    </div>
+                </div>
+
+                <hr>
+                <!-- Listado de lotes -->
+                <h5>Lotes asociados</h5>
+                <table class="table table-sm table-bordered table-striped">
+                    <thead>
+                    <tr>
+                        <th>Nombre Lote</th>
+                        <th>Fecha Vencimiento</th>
+                        <th>Stock Lote</th>
+                    </tr>
+                    </thead>
+                    <tbody id="modalLotesBody">
+                    <!-- Aquí se agregan filas por JS -->
+                    </tbody>
+                </table>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+            </div>
+        </div>
+    </div>
+</div>
+<script th:src="@{/js/carrito_insumo.js}"></script>
+<script th:src="@{/js/bug_modal.js}"></script>
+<script th:src="@{/js/lotes_validar.js}"></script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<div xmlns:th="http://www.w3.org/1999/xhtml">
+  <!-- CSS -->
+  <link th:href="@{/css/styles.css}" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/simple-datatables@7.1.2/dist/style.min.css" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.8.0/Chart.min.js"></script>
+</div>
+
+
+<div class="container-fluid px-4" xmlns:th="http://www.thymeleaf.org">
+  <h1 class="mt-4 text-success">
+    <span class="material-symbols-outlined me-2 fs-1">settings_account_box</span>
+    Editar Rol
+  </h1>
+  <ol class="breadcrumb mb-4">
+    <li class="breadcrumb-item"><a href="/dashboard">Inicio</a></li>
+    <li class="breadcrumb-item"><a href="/roles">Roles</a></li>
+    <li class="breadcrumb-item active">Editar Rol</li>
+  </ol>
+
+  <div class="card">
+    <div class="card-header">
+      <i class="fas fa-user-shield me-1"></i>
+      Modificar Rol
+    </div>
+    <div class="card-body">
+      <form th:action="@{/roles/update/{id}(id=${role.id})}" method="post">
+        <div class="mb-3">
+          <label class="form-label">Nombre del Rol:</label>
+          <input type="text" name="nombre" class="form-control" th:value="${role.nombre}" required>
+        </div>
+        <div class="mb-3">
+          <label class="form-label">Permisos:</label>
+          <div th:each="permiso : ${permisos}">
+            <input type="checkbox" name="permisos" th:value="${permiso.id}" th:checked="${role.permisos.contains(permiso)}">
+            <label th:text="${permiso.nombre}"></label>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary">Actualizar</button>
+        <a href="/roles" class="btn btn-secondary">Cancelar</a>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- JavaScript -->
+<!-- Incluir JS de Bootstrap -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/scripts.js"></script>

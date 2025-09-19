@@ -1,0 +1,571 @@
+-- Para la Orden de Suministro (Entrada de Stock)
+
+/*
+    Procedimiento Almacenado: procesar_orden_suministro
+
+    Descripción:
+    Este procedimiento se encarga de procesar una orden de suministro, actualizando los stocks de los productos y lotes 
+    involucrados, registrando el movimiento en el inventario y asegurando la consistencia de los datos.
+
+    Funcionalidad:
+    1. Se recibe como parámetro el ID de la orden de suministro (`orden_id`).
+    2. Se recorre cada producto y lote asociado a la orden de suministro a través de un cursor.
+    3. Para cada producto y lote:
+        a) Se registra un movimiento de tipo "Entrada" en la tabla `movimiento_inventario`.
+        b) Se actualiza el `stock_lote` en la tabla `lote`, sumando la cantidad ingresada.
+        c) Se actualiza el `stock_total` en la tabla `producto`, sumando la cantidad ingresada.
+        d) Se obtiene el nuevo `stock_total` del producto y se actualiza su `estado_stock`:
+           - Si el `stock_total` es 15 o más, `estado_stock` se establece en 1 (disponible).
+           - Si el `stock_total` es menor a 15, `estado_stock` se establece en 0 (bajo stock).
+    4. Se utiliza una transacción (`START TRANSACTION`) para garantizar la integridad de los datos.
+    5. Al finalizar, se confirma la transacción con `COMMIT`.
+
+    Tablas involucradas:
+    - `suministro_producto`: Contiene los productos incluidos en la orden de suministro y la cantidad que se va a asignar al lote y sumar al stock total del producto.
+    - `lote`: Almacena la cantidad de productos en cada lote.
+    - `producto`: Contiene el stock total de cada producto.
+    - `movimiento_inventario`: Registra cada entrada o salida de productos del inventario.
+
+    Parámetros:
+    - `orden_id` (INT): Identificador de la orden de suministro a procesar.
+
+    Autor: [Tu Nombre o Equipo]
+    Fecha de Creación: [Fecha de Creación]
+    Última Modificación: [Fecha de Modificación]
+
+    CALL procesar_orden_suministro(1);
+*/
+DELIMITER //
+CREATE PROCEDURE procesar_orden_suministro(
+    IN orden_id INT
+)
+BEGIN
+    DECLARE done INT DEFAULT 0;
+    DECLARE lote_id INT;
+    DECLARE producto_id INT;
+    DECLARE cantidad INT;
+    DECLARE nuevo_stock_total INT;
+    DECLARE nuevo_stock INT;
+    DECLARE lote_nombre VARCHAR(50);
+
+    -- Cursor para recorrer todos los productos y lotes de la orden de suministro
+    DECLARE cur CURSOR FOR 
+    SELECT sp.lote_id, sp.producto_id, sp.cantidad  
+    FROM suministro_producto sp
+    JOIN lote l ON sp.lote_id = l.id
+    WHERE sp.suministro_id = orden_id;
+
+    -- Manejador de errores
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = 1;
+
+    -- Iniciar transacción
+    START TRANSACTION;
+
+    -- Abrir cursor
+    OPEN cur;
+
+    read_loop: LOOP
+        FETCH cur INTO lote_id, producto_id, cantidad;
+        IF done THEN
+            LEAVE read_loop;
+        END IF;
+
+        -- Obtener el nombre del lote
+        SELECT lote INTO lote_nombre FROM lote WHERE id = lote_id;
+
+        -- Insertar el movimiento en el inventario con el nombre del lote
+        -- INSERT INTO movimiento_inventario (tipo_movimiento, cantidad, lote, producto_id) 
+        -- VALUES ('Entrada', cantidad, lote_nombre, producto_id);
+
+        -- Insertar el movimiento en el inventario con el nombre del lote y la fecha_hora
+        INSERT INTO movimiento_inventario (tipo_movimiento, cantidad, lote, producto_id, fecha_hora) 
+        VALUES ('Entrada', cantidad, lote_nombre, producto_id, NOW());
+
+
+        -- Actualizar el stock del lote
+        UPDATE lote 
+        SET stock_lote = stock_lote + cantidad, 
+            estado = 1
+        WHERE id = lote_id;
+
+        -- Actualizar el stock total del producto
+        UPDATE producto 
+        SET stock_total = stock_total + cantidad
+        WHERE id = producto_id;
+
+        -- Obtener el nuevo stock total
+        SELECT stock_total INTO nuevo_stock_total FROM producto WHERE id = producto_id;
+
+        -- Actualizar el estado de stock del producto
+        UPDATE producto 
+        SET estado_stock = IF(nuevo_stock_total >= 15, 1, 0)
+        WHERE id = producto_id;
+
+        -- Obtener nuevo stock del lote
+        SELECT stock_lote INTO nuevo_stock FROM lote WHERE id = lote_id;
+
+        -- Actualiza el estado del lote bon base al estock lote
+        UPDATE lote
+        SET estado = IF(nuevo_stock > 0, 1, 0)
+        WHERE id = lote_id;
+
+    END LOOP;
+
+    -- Cerrar cursor
+    CLOSE cur;
+
+    -- Confirmar transacción
+    COMMIT;
+
+END //
+DELIMITER ;
+
+
+/*
+    Procedimiento Almacenado: actualizar_estado_orden_suministro
+
+    Descripción:
+    Este procedimiento permite **anular o activar** una orden de suministro, ajustando correctamente el inventario. 
+    Si se anula (estado = 0), se descuentan las cantidades del stock. Si se reactiva (estado = 1), se vuelven a sumar.
+
+    Funcionalidad:
+    1. Recibe como parámetros:
+       - `orden_id`: ID de la orden de suministro.
+       - `nuevo_estado`: Estado de la orden de suministro (0 para anulada, 1 para activada).
+
+    2. Recorre todos los productos y lotes asociados a esa orden de suministro.
+
+    3. Si el estado es '0' (anulada):
+       - Resta la cantidad al `stock_lote` y al `stock_total` del producto.
+       - Registra un movimiento tipo **"Salida-Suministro anulada"**.
+
+    4. Si el estado es '1' (activada):
+       - Suma la cantidad al `stock_lote` y al `stock_total` del producto.
+       - Registra un movimiento tipo **"Entrada-Suministro activado"**.
+
+    5. Después de ajustar el stock, actualiza el `estado_stock` del producto:
+       - Si `stock_total >= 15` → `estado_stock = 1`
+       - Si `stock_total < 15` → `estado_stock = 0`
+
+    6. Finalmente, actualiza el campo `estado_suministro` en la tabla `orden_suministro`.
+
+    Autor: [Tu Nombre o Equipo]
+    Fecha de creación: [Fecha]
+    Última modificación: [Fecha]
+*/
+
+DELIMITER //
+
+CREATE PROCEDURE actualizar_estado_orden_suministro(
+    IN orden_id INT,
+    IN nuevo_estado TINYINT(1)
+)
+BEGIN
+    DECLARE done INT DEFAULT 0;
+    DECLARE lote_id INT;
+    DECLARE producto_id INT;
+    DECLARE cantidad INT;
+    DECLARE nuevo_stock_total INT;
+    DECLARE nuevo_stock INT;
+    DECLARE lote_nombre VARCHAR(50);
+
+    -- Cursor para recorrer los productos y lotes asociados a la orden de suministro
+    DECLARE cur CURSOR FOR 
+    SELECT sp.lote_id, sp.producto_id, sp.cantidad
+    FROM suministro_producto sp
+    WHERE sp.suministro_id = orden_id;
+
+    -- Manejador de errores
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = 1;
+
+    -- Iniciar transacción
+    START TRANSACTION;
+
+    -- Abrir el cursor
+    OPEN cur;
+
+    read_loop: LOOP
+        FETCH cur INTO lote_id, producto_id, cantidad;
+        IF done THEN
+            LEAVE read_loop;
+        END IF;
+
+        -- Obtener el nombre del lote
+        SELECT lote INTO lote_nombre FROM lote WHERE id = lote_id;
+
+        IF nuevo_estado = 0 THEN
+
+            -- Si la orden se anula, registrar salida con la fecha y hora
+            INSERT INTO movimiento_inventario (tipo_movimiento, cantidad, lote, producto_id, fecha_hora) 
+            VALUES ('Salida-Suministro anulada', cantidad, lote_nombre, producto_id, NOW());
+
+            -- Restar stock del lote
+            UPDATE lote 
+            SET stock_lote = stock_lote - cantidad
+            WHERE id = lote_id;
+
+            -- Restar stock total del producto
+            UPDATE producto 
+            SET stock_total = stock_total - cantidad
+            WHERE id = producto_id;
+
+        ELSEIF nuevo_estado = 1 THEN
+
+
+            -- Si la orden se activa, registrar entrada con la fecha y hora
+            INSERT INTO movimiento_inventario (tipo_movimiento, cantidad, lote, producto_id, fecha_hora) 
+            VALUES ('Entrada-Suministro activado', cantidad, lote_nombre, producto_id, NOW());
+
+            -- Sumar stock al lote
+            UPDATE lote 
+            SET stock_lote = stock_lote + cantidad,
+                estado = 1
+            WHERE id = lote_id;
+
+            -- Sumar stock total del producto
+            UPDATE producto 
+            SET stock_total = stock_total + cantidad
+            WHERE id = producto_id;
+        END IF;
+
+        -- Obtener nuevo stock total del producto
+        SELECT stock_total INTO nuevo_stock_total FROM producto WHERE id = producto_id;
+
+        -- Actualizar el estado de stock del producto
+        UPDATE producto 
+        SET estado_stock = IF(nuevo_stock_total >= 15, 1, 0)
+        WHERE id = producto_id;
+
+        -- Obtener nuevo stock del lote
+        SELECT stock_lote INTO nuevo_stock FROM lote WHERE id = lote_id;
+
+        -- Actualiza el estado del lote bon base al estock lote
+        UPDATE lote
+        SET estado = IF(nuevo_stock > 0, 1, 0)
+        WHERE id = lote_id;
+
+    END LOOP;
+
+    -- Cerrar el cursor
+    CLOSE cur;
+
+    -- Actualizar el estado de la orden de suministro
+    UPDATE orden_suministro
+    SET estado = nuevo_estado
+    WHERE id = orden_id;
+
+    -- Confirmar la transacción
+    COMMIT;
+
+END //
+
+DELIMITER ;
+
+/*
+    Procedimiento Almacenado: actualizar_estado_insumo
+
+    Descripción:
+    Este procedimiento permite **anular o activar** un insumo, ajustando correctamente el inventario. 
+    Si se anula (estado = 0), se descuentan las cantidades de stock asociadas a los productos. Si se reactiva (estado = 1), se vuelven a sumar las cantidades al inventario.
+
+    Funcionalidad:
+    1. Recibe como parámetros:
+       - `insumo_id`: ID del insumo.
+       - `nuevo_estado`: Estado del insumo (0 para anulado, 1 para activado).
+
+    2. Recorre todos los productos y lotes asociados a ese insumo.
+
+    3. Si el estado es '0' (anulado):
+       - Resta la cantidad del `stock_lote` y del `stock_total` del producto.
+       - Registra un movimiento tipo **"Salida-Insumo anulado"**.
+
+    4. Si el estado es '1' (activado):
+       - Suma la cantidad al `stock_lote` y al `stock_total` del producto.
+       - Registra un movimiento tipo **"Entrada-Insumo activado"**.
+
+    5. Después de ajustar el stock, actualiza el `estado_stock` del producto:
+       - Si `stock_total >= 15` → `estado_stock = 1` (disponible).
+       - Si `stock_total < 15` → `estado_stock = 0` (agotado).
+
+    6. Finalmente, actualiza el campo `estado` en la tabla `insumos`.
+
+    Autor: [Tu Nombre o Equipo]
+    Fecha de creación: [Fecha]
+    Última modificación: [Fecha]
+*/
+
+
+DELIMITER //
+
+CREATE PROCEDURE actualizar_estado_insumo(
+    IN insumo_id INT,
+    IN nuevo_estado TINYINT(1)
+)
+BEGIN
+    DECLARE done INT DEFAULT 0;
+    DECLARE lote_id INT;
+    DECLARE producto_id INT;
+    DECLARE cantidad INT;
+    DECLARE nuevo_stock_total INT;
+    DECLARE nuevo_stock INT;
+    DECLARE lote_nombre VARCHAR(50);
+
+    -- Cursor para recorrer los productos y lotes asociados al insumo
+    DECLARE cur CURSOR FOR 
+    SELECT ip.lote_id, ip.producto_id, ip.cantidad
+    FROM insumo_producto ip
+    WHERE ip.insumo_id = insumo_id;
+
+    -- Manejador de errores
+    DECLARE CONTINUE HANDLER FOR NOT FOUND SET done = 1;
+
+    -- Iniciar transacción
+    START TRANSACTION;
+
+    -- Abrir el cursor
+    OPEN cur;
+
+    read_loop: LOOP
+        FETCH cur INTO lote_id, producto_id, cantidad;
+        IF done THEN
+            LEAVE read_loop;
+        END IF;
+
+        -- Obtener el nombre del lote
+        SELECT lote INTO lote_nombre FROM lote WHERE id = lote_id;
+
+        IF nuevo_estado = 0 THEN
+
+            -- Si el insumo se anula, registrar entrada con la fecha y hora
+            INSERT INTO movimiento_inventario (tipo_movimiento, cantidad, lote, producto_id, fecha_hora) 
+            VALUES ('Entrada-Insumo anulado', cantidad, lote_nombre, producto_id, NOW());
+
+            -- Suma stock del lote
+            UPDATE lote 
+            SET stock_lote = stock_lote + cantidad
+            WHERE id = lote_id;
+
+            -- Suma stock total del producto
+            UPDATE producto 
+            SET stock_total = stock_total + cantidad
+            WHERE id = producto_id;
+
+        ELSEIF nuevo_estado = 1 THEN
+
+            -- Si el insumo se activa, registrar salida con la fecha y hora
+            INSERT INTO movimiento_inventario (tipo_movimiento, cantidad, lote, producto_id, fecha_hora) 
+            VALUES ('Salida-Insumo activado', cantidad, lote_nombre, producto_id, NOW());
+
+            -- Resta stock al lote
+            UPDATE lote 
+            SET stock_lote = stock_lote - cantidad,
+                estado = 1
+            WHERE id = lote_id;
+
+            -- Resta stock total del producto
+            UPDATE producto 
+            SET stock_total = stock_total - cantidad
+            WHERE id = producto_id;
+        END IF;
+
+        -- Obtener nuevo stock total del producto
+        SELECT stock_total INTO nuevo_stock_total FROM producto WHERE id = producto_id;
+
+        -- Actualizar el estado de stock del producto
+        UPDATE producto 
+        SET estado_stock = IF(nuevo_stock_total >= 15, 1, 0)
+        WHERE id = producto_id;
+
+        -- Obtener nuevo stock del lote
+        SELECT stock_lote INTO nuevo_stock FROM lote WHERE id = lote_id;
+
+        -- Actualiza el estado del lote bon base al estock lote
+        UPDATE lote
+        SET estado = IF(nuevo_stock > 0, 1, 0)
+        WHERE id = lote_id;
+
+    END LOOP;
+
+    -- Cerrar el cursor
+    CLOSE cur;
+
+    -- Actualizar el estado del insumo
+    UPDATE insumos
+    SET estado = nuevo_estado
+    WHERE id = insumo_id;
+
+    -- Confirmar la transacción
+    COMMIT;
+
+END //
+
+DELIMITER ;
+
+
+
+/*
+    Procedimiento Almacenado: actualizar_stock_estado_lote
+
+    Descripción:
+    Este procedimiento actualiza el stock de productos y lotes cuando un lote cambia de estado (activado o desactivado). 
+    Además, registra los movimientos en la tabla `movimiento_inventario`, asegurando la coherencia de los datos.
+
+    Funcionalidad:
+    1. Recibe como parámetros el ID del lote (`lote_id`) y el nuevo estado (`nuevo_estado`).
+    2. Verifica si el lote existe; si no, lanza un error.
+    3. Obtiene el `producto_id` y `stock_lote` asociados al lote.
+    4. Inicia una transacción para garantizar la consistencia de los datos.
+    5. Para cada cambio de estado:
+        a) Si el lote se desactiva (`nuevo_estado = 0`):
+            - Resta `stock_lote` del `stock_total` del producto (sin permitir valores negativos).
+            - Inserta un movimiento de tipo "Salida-Lote desactivado" en `movimiento_inventario`.
+        b) Si el lote se activa (`nuevo_estado = 1`):
+            - Suma `stock_lote` al `stock_total` del producto.
+            - Inserta un movimiento de tipo "Entrada-Lote activado" en `movimiento_inventario`.
+    6. Se actualiza el estado del stock del producto según su `stock_total`:
+        - `estado_stock = 1` si `stock_total >= 15` (suficiente stock).
+        - `estado_stock = 0` si `stock_total < 15` (bajo stock).
+    7. Finaliza la transacción con `COMMIT` para confirmar los cambios.
+
+    Tablas involucradas:
+    - `lote`: Contiene la cantidad de productos en cada lote y su estado.
+    - `producto`: Contiene el stock total de cada producto.
+    - `movimiento_inventario`: Registra cada entrada o salida de productos del inventario.
+
+    Parámetros:
+    - `lote_id` (INT): Identificador del lote.
+    - `nuevo_estado` (TINYINT): Estado del lote (1 = activo, 0 = desactivado).
+
+    Autor: [Tu Nombre o Equipo]
+    Fecha de Creación: [Fecha de Creación]
+    Última Modificación: [Fecha de Modificación]
+
+
+    DROP PROCEDURE IF EXISTS actualizar_stock_estado_lote;
+    CALL actualizar_stock_estado_lote(1, 0); -- Desactiva el lote y resta stock al producto
+    CALL actualizar_stock_estado_lote(1, 1); -- Activa el lote y suma stock al producto
+*/
+DELIMITER //
+
+CREATE PROCEDURE actualizar_stock_estado_lote(
+    IN lote_id INT, 
+    IN nuevo_estado TINYINT(1)
+)
+BEGIN
+    DECLARE producto_id INT DEFAULT 0;
+    DECLARE cantidad INT DEFAULT 0;
+    DECLARE lote_nombre VARCHAR(50) DEFAULT '';
+
+    -- Obtener producto_id, stock_lote y lote verificando en suministro_producto
+    SELECT COALESCE(l.producto_id, sp.producto_id, 0), l.stock_lote, l.lote 
+    INTO producto_id, cantidad, lote_nombre 
+    FROM lote l
+    LEFT JOIN suministro_producto sp ON l.id = sp.lote_id
+    WHERE l.id = lote_id
+    LIMIT 1;
+
+    -- Si el producto_id sigue siendo 0, lanzar error
+    IF producto_id = 0 THEN
+        SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Error: Lote sin producto asociado';
+    END IF;
+
+    -- Iniciar transacción
+    START TRANSACTION;
+
+    -- Actualizar estado del lote
+    UPDATE lote SET estado = nuevo_estado WHERE id = lote_id;
+
+    -- Manejar stock del producto
+    IF nuevo_estado = 0 THEN
+        -- Si el lote se desactiva, restamos su stock al producto
+        UPDATE producto 
+        SET stock_total = GREATEST(stock_total - cantidad, 0)
+        WHERE id = producto_id;
+
+        -- Insertar el movimiento en inventario cuando el lote se desactiva, con la fecha y hora
+        INSERT INTO movimiento_inventario (tipo_movimiento, cantidad, lote, producto_id, fecha_hora) 
+        VALUES ('Salida-Lote desactivado', cantidad, lote_nombre, producto_id, NOW());
+
+    ELSEIF nuevo_estado = 1 THEN
+        -- Si el lote se activa, sumamos su stock al producto
+        UPDATE producto 
+        SET stock_total = stock_total + cantidad
+        WHERE id = producto_id;
+
+        -- Insertar el movimiento en inventario cuando el lote se activa, con la fecha y hora
+        INSERT INTO movimiento_inventario (tipo_movimiento, cantidad, lote, producto_id, fecha_hora) 
+        VALUES ('Entrada-Lote activado', cantidad, lote_nombre, producto_id, NOW());
+
+    END IF;
+
+    -- Actualizar estado_stock basado en stock_total
+    UPDATE producto 
+    SET estado_stock = IF(stock_total >= 15, 1, 0)
+    WHERE id = producto_id;
+
+    -- Confirmar transacción
+    COMMIT;
+END //
+
+DELIMITER ;
+
+
+
+
+
+
+-- Datos de prueba
+
+-- Insertar un Proveedor
+INSERT INTO datos_personales (razon_social, email, direccion, n_celular, tipo_persona, num_documento, tipo_documento, departamento, ciudad)
+VALUES ('Proveedor ABC', 'proveedor1@example.com', 'Calle 123', '123456789', 'Empresa', '1234567890', 'RUC', 'Lima', 'Lima');
+
+INSERT INTO proveedores (datos_id) VALUES (LAST_INSERT_ID());
+
+-- Insertar Características, Categorías, Marcas y Presentaciones
+INSERT INTO caracteristica (nombre, descripcion) VALUES ('Comestibles', 'Alimentos'), ('Bebidas', 'Líquidos');
+
+INSERT INTO categoria (caracteristica_id) VALUES (1), (2);
+INSERT INTO marca (caracteristica_id) VALUES (1), (2);
+INSERT INTO presentacion (caracteristica_id) VALUES (1), (2);
+
+-- Insertar Productos de Tipo Venta
+INSERT INTO producto (nombre, descripcion, estado, stock_total, estado_stock, imagen_path, precio_venta, precio_compra, tipo_producto, categoria_id, marca_id, presentacion_id)
+VALUES 
+('Producto 1', 'Descripción 1', 1, 0, 0, 'img/Productos/cabelloangel.png', 150.00, 100.00, 'Venta', 1, 1, 1),
+('Producto 2', 'Descripción 2', 1, 0, 0, 'img/Productos/r_carne.png', 250.00, 200.00, 'Venta', 2, 2, 2);
+
+-- Insertar la Orden de Suministro
+INSERT INTO orden_suministro (fecha_hora, estado, total, proveedor_id)
+VALUES (NOW(), 1, 600.00, 1);
+
+-- Guardar el id de la orden generada:
+SET @orden_id = LAST_INSERT_ID();
+
+-- Insertar Lotes para los Productos
+INSERT INTO lote (lote, fecha_vencimiento, stock_lote, estado, producto_id)
+VALUES ('LoteA1', '2025-12-31', 0, 1, 1);
+SET @lote1_id = LAST_INSERT_ID();
+
+INSERT INTO lote (lote, fecha_vencimiento, stock_lote, estado, producto_id)
+VALUES ('LoteA2', '2025-12-31', 0, 1, 2);
+SET @lote2_id = LAST_INSERT_ID();
+
+-- Insertar Productos en la Orden de Suministro
+INSERT INTO suministro_producto (cantidad, suministro_id, producto_id, lote_id)
+VALUES 
+(10, @orden_id, 1, @lote1_id),
+(20, @orden_id, 2, @lote2_id);
+
+-- Ejecutar el Procedimiento Almacenado
+CALL procesar_orden_suministro(@orden_id);
+
+-- Verificar Movimiento de Inventario
+SELECT * FROM movimiento_inventario;
+
+-- Verificar Stock de los Productos
+SELECT id, nombre, stock_total, estado_stock FROM producto;
+
+-- Verificar Stock de los Lotes
+SELECT * FROM lote;
+

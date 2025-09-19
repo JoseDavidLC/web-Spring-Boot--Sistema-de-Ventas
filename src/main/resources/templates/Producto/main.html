@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="UTF-8">
+  <title>Productos</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-EVSTQN3/azprG1Anm3QDgpJLIm9Nao0Yz1ztcQTwFspd3yD65VohhpuuCOmLASjC" crossorigin="anonymous">
+</head>
+<body>
+<div class="container-fluid px-4">
+  <h1 class="mt-4 text-success">
+    <span class="material-symbols-outlined me-2 fs-1">inventory_2</span>
+    Productos
+  </h1>
+  <ol class="breadcrumb mb-4">
+    <li class="breadcrumb-item"><a href="/dashboard">Inicio</a></li>
+    <li class="breadcrumb-item active">Productos</li>
+  </ol>
+
+  <div class="mb-4">
+    <a sec:authorize="hasAuthority('crear-producto')" href="/productos/create">
+      <button type="button" class="btn btn-success">Añadir Producto</button>
+    </a>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <i class="fas fa-table me-1"></i>
+      Lista de Productos
+    </div>
+    <div class="card-body">
+      <table id="datatablesSimple" class="table table-striped fs-6">
+        <thead>
+        <tr>
+          <th>Nombre</th>
+          <th>Descripción</th>
+          <th>Stock - Estado</th>
+          <th>Estado</th>
+          <th>Tipo de producto</th>
+          <th>Acciones</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="producto : ${productos}">
+          <td th:text="${producto.nombre  }"></td>
+          <td th:text="${producto.presentacion.caracteristica.nombre+'  -'+producto.descripcion}"></td>
+          <td>
+            <span th:text="${producto.stockTotal + ' - ' + (producto.estadoStock ? 'ALTO' : 'BAJO')}"
+                  th:classappend="${producto.estadoStock ? 'text-success' : 'text-danger'}">
+            </span>
+          </td>
+          <td>
+            <span th:text="${producto.estado ? 'Activo' : 'Inactivo'}"
+                  th:classappend="${producto.estado ? 'text-success' : 'text-danger'}"></span>
+          </td>
+          <td th:text="${producto.tipoProducto}"></td>
+          <td>
+            <div class="d-flex justify-content-around">
+              <a sec:authorize="hasAuthority('editar-producto')" th:href="@{/productos/edit/{id}(id=${producto.id})}" class="btn btn-secondary btn-sm">Editar</a>
+              <form sec:authorize="hasAuthority('eliminar-producto')" th:action="@{/productos/delete/{id}(id=${producto.id})}" method="post" style="display:inline;">
+                <button type="submit" class="btn btn-danger btn-sm">Eliminar</button>
+              </form>
+              <form sec:authorize="hasAuthority('estado-producto')" th:action="@{/productos/toggle-status/{id}(id=${producto.id})}" method="post" style="display:inline;">
+                <button type="submit" class="btn btn-primary btn-sm text-white"
+                        th:text="${producto.estado ? 'Desactivar' : 'Activar'}">
+                </button>
+              </form>
+              <!-- Botón que ahora lleva a la vista de detalles -->
+              <a sec:authorize="hasAuthority('ver-detalles-producto')" th:href="@{/productos/info-producto/{id}(id=${producto.id})}" class="btn btn-success btn-sm">Ver Detalles</a>
+            </div>
+          </td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+</body>
+</html>

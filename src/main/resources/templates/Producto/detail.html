@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Detalles del Producto</title>
+    <link th:href="@{/css/styles.css}" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+</head>
+<body>
+<div class="container-fluid px-4">
+    <h1 class="mt-4 text-success">
+        <span class="material-symbols-outlined me-2 fs-1">package_2</span>
+        Detalles del Producto
+    </h1>
+
+    <ol class="breadcrumb mb-4">
+        <li class="breadcrumb-item"><a href="/dashboard">Inicio</a></li>
+        <li class="breadcrumb-item"><a href="/productos">Productos</a></li>
+        <li class="breadcrumb-item active">Detalles del Producto</li>
+    </ol>
+
+    <!-- Detalles con imagen a la derecha -->
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header">
+                    <i class="fas fa-box-open me-1"></i> Información del Producto
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <strong>Nombre:</strong>
+                            <span th:text="${producto.nombre}"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <strong>Descripción:</strong>
+                            <span th:text="${producto.descripcion}"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <strong>Tipo Producto:</strong>
+                            <span th:text="${producto.tipoProducto}"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <strong>Precio de Venta:</strong>
+                            <span th:text="${producto.precioVenta}"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <strong>Precio de Compra:</strong>
+                            <span th:text="${producto.precioCompra}"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <strong>Categoría:</strong>
+                            <span th:text="${producto.categoria.caracteristica.nombre}"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <strong>Marca:</strong>
+                            <span th:text="${producto.marca.caracteristica.nombre}"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <strong>Presentación:</strong>
+                            <span th:text="${producto.presentacion.caracteristica.nombre}"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <strong>Estado:</strong>
+                            <span th:text="${producto.estado ? 'Activo' : 'Inactivo'}"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <strong>Stock Total:</strong>
+                            <span th:text="${producto.stockTotal}"></span>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <strong>Estado Stock:</strong>
+                            <span th:text="${producto.estadoStock ? 'Alto' : 'Bajo'}"></span>
+                        </div>
+                    </div>
+                    <a href="/productos" class="btn btn-secondary mt-3">Volver</a>
+                </div>
+
+            </div>
+        </div>
+        <div class="col-md-6 d-flex align-items-center justify-content-center">
+            <img th:src="@{${producto.imagenPath}}" class="img-fluid rounded w-100" style="height: 100%; max-height: 400px; object-fit: contain;" alt="Imagen del producto"/>
+        </div>
+    </div>
+
+
+
+        <!-- TABLAS -->
+    <div class="row mt-4">
+
+        <!-- Tabla de Movimiento de Inventario -->
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <i class="fas fa-exchange-alt me-1"></i> Movimientos de Inventario
+                </div>
+                <div class="card-body">
+                    <table id="tablaMovimientos" class="table table-striped fs-6">
+                        <thead>
+                        <tr>
+                            <th>Lote</th>
+                            <th>Tipo Movimiento</th>
+                            <th>Cantidad</th>
+                            <th>Fecha/Hora</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="movimiento : ${movimientos}">
+                            <td th:text="${movimiento.lote}"></td>
+                            <td th:text="${movimiento.tipoMovimiento}"></td>
+                            <td th:text="${movimiento.cantidad}"></td>
+                            <td th:text="${#temporals.format(movimiento.fechaHora, 'dd/MM/yyyy HH:mm')}"></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabla de Lotes -->
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <i class="fas fa-layer-group me-1"></i> Lotes
+                </div>
+                <div class="card-body">
+                    <table id="tablaLotes" class="table table-striped fs-6">
+                        <thead>
+                        <tr>
+                            <th>Lote</th>
+                            <th>Fecha Vencimiento</th>
+                            <th>Stock</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="lote : ${lotes}">
+                            <td th:text="${lote.nombre}"></td>
+                            <!--td th:text="${#dates.format(lote.fechaVencimiento, 'dd/MM/yyyy')}"></td-->
+                            <td th:text="${lote.fechaVencimiento}"></td>
+                            <td th:text="${lote.stockLote}"></td>
+                            <td>
+                                <span th:text="${lote.estado ? 'Activo' : 'Anulado'}"
+                                    th:classappend="${lote.estado  ? 'text-success' : 'text-danger'}"></span>
+                            </td>
+                            <td>
+                                <form th:action="@{/lotes/toggle-status/{id}(id=${lote.id})}" method="post" style="display:inline;">
+                                    <button type="submit" class="btn btn-primary btn-sm text-white"
+                                            th:text="${lote.estado ? 'Desactivar' : 'Activar'}">
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+    </div>  
+</div>
+<script src="https://cdn.jsdelivr.net/npm/simple-datatables@7.1.2/dist/umd/simple-datatables.min.js" crossorigin="anonymous"></script>
+<script src="/js/datatables-simple-demo.js"></script>
+<script>
+    window.addEventListener('DOMContentLoaded', () => {
+    const dataTable1 = document.getElementById('tablaMovimientos');
+    const dataTable2 = document.getElementById('tablaLotes');
+
+    if (dataTable1) {
+        new simpleDatatables.DataTable(dataTable1);
+    }
+
+    if (dataTable2) {
+        new simpleDatatables.DataTable(dataTable2);
+    }
+});
+
+</script>
+</body>
+</html>
+

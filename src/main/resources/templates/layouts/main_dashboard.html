@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8" />
+  <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
+  <meta name="description" content="" />
+  <meta name="author" content="" />
+  <title th:text="${title}">Panel de </title>
+  <link rel="icon" type="image/x-icon" th:href="@{/img/favicon.png}" />
+  <link href="https://cdn.jsdelivr.net/npm/simple-datatables@7.1.2/dist/style.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.6/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-4Q6Gf2aSP4eDXB8Miphtr37CMZZQ5oXLH2yaXMJ2w8e2ZtHTl7GptT4jmndRuHDT" crossorigin="anonymous">
+  <link href="css/styles.css" rel="stylesheet" />
+  <script src="https://use.fontawesome.com/releases/v6.3.0/js/all.js" crossorigin="anonymous"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet" />
+  <!--script src="https://cdn.jsdelivr.net/npm/chart.js@2.9.4"></script-->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@2.9.4/dist/Chart.min.js"></script>
+
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <style>
+    main{
+    /* height: 100vh; Altura del viewport */
+    /* width: 100vw;   Ancho del viewport */
+    height: 100%;
+    background-image: url('/img/fondos/fondo1.jpg');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+}
+
+    .blurred{
+    height: 100%;
+    background: rgba(255, 255, 255, 0.3);
+    backdrop-filter: blur(10px); /* Aumentar el desenfoque */
+    padding: 10px 0;
+}
+  </style>
+</head>
+<body class="sb-nav-fixed">
+<!-- Incluir el fragmento header_menu -->
+<div th:replace="fragments/header_menu :: header_menu" ></div>
+<div id="layoutSidenav">
+  <!-- Incluir el fragmento menu -->
+  <div th:replace="fragments/menu :: menu"></div>
+  <div id="layoutSidenav_content">
+    <main>
+      <div class="blurred">
+        <!-- carga la vista en la dashboard -->
+        <div th:insert="${content}"></div>
+      </div>
+    </main>
+    <!-- Incluir el fragmento footer-->
+    <!--div th:replace="fragments/footer :: footer"></div-->
+  </div>
+</div>
+<script th:src="@{/js/scripts.js}"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js" crossorigin="anonymous"></script>
+<!--script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/2.8.0/Chart.min.js" crossorigin="anonymous"></script-->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/simple-datatables@7.1.2/dist/umd/simple-datatables.min.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="js/datatables-simple-demo.js"></script>
+<script th:if="${mensajeBienvenida}">
+  Swal.fire({
+      icon: 'success',
+      title: 'Bienvenido',
+      text: "[[${mensajeBienvenida}]]",
+      confirmButtonText: 'Continuar'
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard</title>
+    <link rel="stylesheet" href="/css/card.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<div class="container-fluid px-4" xmlns:th="http://www.thymeleaf.org">
+    <h1 class="mt-4 text-success">Dashboard</h1>
+    <ol class="breadcrumb mb-4">
+        <li class="breadcrumb-item active">Dashboard</li>
+    </ol>
+
+    <!-- Cards -->
+    <div class="row">
+        <!-- Clientes -->
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-primary b_left shadow h-100">
+                <div class="p_left bg_img0 py-0">
+                    <div class="row no-gutters align-items-center blurred0 py-4">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-white text-uppercase mb-1">
+                                Clientes
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                <p class="text-white fw-bold fs-4"></p>
+                            </div>
+                        </div>
+                        <div class="col-auto text-white">
+                            <span class="material-symbols-outlined fs-1">group</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer d-flex align-items-center justify-content-between">
+                    <a class="small text-primary stretched-link" th:href="@{/clientes}">Ver más</a>
+                    <div class="small text-primary"><i class="fas fa-angle-right"></i></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Productos -->
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-warning b_left shadow h-100">
+                <div class="p_left bg_img1 py-0">
+                    <div class="row no-gutters align-items-center blurred1 py-4">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-white text-uppercase mb-1">
+                                Productos
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                <p class="text-white fw-bold fs-4"></p>
+                            </div>
+                        </div>
+                        <div class="col-auto text-white">
+                            <span class="material-symbols-outlined fs-1">group</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer d-flex align-items-center justify-content-between">
+                    <a class="small text-primary stretched-link" th:href="@{/productos}">Ver más</a>
+                    <div class="small text-primary"><i class="fas fa-angle-right"></i></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Empleados -->
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-success b_left shadow h-100">
+                <div class="p_left bg_img2 py-0">
+                    <div class="row no-gutters align-items-center blurred2 py-4">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-white text-uppercase mb-1">
+                                Empleados
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                <p class="text-white fw-bold fs-4"></p>
+                            </div>
+                        </div>
+                        <div class="col-auto text-white">
+                            <span class="material-symbols-outlined fs-1">group</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer d-flex align-items-center justify-content-between">
+                    <a class="small text-primary stretched-link" th:href="@{/empleados}">Ver más</a>
+                    <div class="small text-primary"><i class="fas fa-angle-right"></i></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Proveedores -->
+        <div class="col-xl-3 col-md-6 mb-4">
+            <div class="card border-danger b_left shadow h-100">
+                <div class="p_left bg_img3 py-0">
+                    <div class="row no-gutters align-items-center blurred3 py-4">
+                        <div class="col mr-2">
+                            <div class="text-xs font-weight-bold text-white text-uppercase mb-1">
+                                Proveedores
+                            </div>
+                            <div class="h5 mb-0 font-weight-bold text-gray-800">
+                                <p class="text-white fw-bold fs-4"></p>
+                            </div>
+                        </div>
+                        <div class="col-auto text-white">
+                            <span class="material-symbols-outlined fs-1">group</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer d-flex align-items-center justify-content-between">
+                    <a class="small text-primary stretched-link" th:href="@{/proveedores}">Ver más</a>
+                    <div class="small text-primary"><i class="fas fa-angle-right"></i></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Gráficas -->
+    <div class="row">
+        <div class="col-xl-6">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <i class="fas fa-chart-area me-1"></i>
+                    Productos Venta
+                </div>
+                <div class="card-body">
+                    <table class="table table-bordered">
+                        <thead>
+                        <tr>
+                            <th>Producto</th>
+                            <th>Stock Total</th>
+                            <th>Presentacion</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="producto : ${productos}">
+                            <td th:text="${producto.nombre}"></td>
+                            <td>
+                            <span th:text="${producto.stockTotal + ' - ' + (producto.estadoStock ? 'ALTO' : 'BAJO')}"
+                                  th:classappend="${producto.estadoStock ? 'text-success' : 'text-danger'}">
+                            </span>
+                            </td>
+                            <td th:text="${producto.presentacion.caracteristica.nombre}"></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-xl-6">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <i class="fas fa-chart-bar me-1"></i>
+                    Ventas de <span id="mes-actual"></span> <!-- Aquí se mostrará el mes -->
+                </div>
+                <div class="card-body">
+                    <canvas id="myBarChart" width="100%" height="40"></canvas>
+                    <table class="table table-bordered">
+                        <thead>
+                        <tr>
+                            <th>Estado de Venta</th>
+                            <th>Conteo</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <!-- Fila: Ventas Generadas -->
+                        <tr>
+                            <td>Ventas Generadas</td>
+                            <td th:text="${ventasGeneradas}">0</td>
+                        </tr>
+
+                        <!-- Fila: Ventas Procesadas -->
+                        <tr>
+                            <td>Ventas Procesadas</td>
+                            <td th:text="${ventasProcesadas}">0</td>
+                        </tr>
+
+                        <!-- Fila: Ventas Enviadas -->
+                        <tr>
+                            <td>Ventas Enviadas</td>
+                            <td th:text="${ventasEnviadas}">0</td>
+                        </tr>
+                        <!-- Fila: Ventas Recibidas -->
+                        <tr>
+                            <td>Ventas Enviadas</td>
+                            <td th:text="${ventasRecibidas}">0</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Lotes próximos a vencer -->
+    <div class="row">
+        <div class="col-xl-12">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <i class="fas fa-cogs me-1"></i>
+                    Lotes próximos a vencer
+                </div>
+                <div class="card-body">
+                    <table class="table">
+                        <thead>
+                        <tr>
+                            <th scope="col">Producto</th>
+                            <th scope="col">Stock</th>
+                            <th scope="col">Lote</th>
+                            <th scope="col">Cantidad</th>
+                            <th scope="col">Fecha de Vencimiento</th>
+                            <th scope="col">Presentación</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="lote : ${lotesProximosAVencer}">
+                            <td th:text="${lote.producto.nombre}"></td>
+                            <td th:text="${lote.producto.stockTotal}"></td>
+                            <td th:text="${lote.nombre}"></td>
+                            <td th:text="${lote.stockLote}"></td>
+                            <td th:text="${lote.fechaVencimiento}"></td>
+                            <td th:text="${lote.producto.presentacion.caracteristica.nombre}"></td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // Datos para la gráfica de estado de ventas
+    var ventasGeneradas = [[${ventasGeneradas}]];
+    var ventasProcesadas = [[${ventasProcesadas}]];
+    var ventasEnviadas = [[${ventasEnviadas}]];
+    var ventasRecibidas = [[${ventasRecibidas}]];
+
+    // Datos para la gráfica de barras
+    var ctx2 = document.getElementById('myBarChart').getContext('2d');
+    var myBarChart = new Chart(ctx2, {
+        type: 'bar',
+        data: {
+            labels: ['Generadas', 'Procesadas', 'Enviadas', 'Recibidas'],
+            datasets: [{
+                label: 'Estado de Ventas',
+                data: [ventasGeneradas, ventasProcesadas, ventasEnviadas, ventasRecibidas],
+                backgroundColor: 'rgba(54, 162, 235, 0.2)',
+                borderColor: 'rgba(54, 162, 235, 1)',
+                borderWidth: 1
+            }]
+        },
+        options: {
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+</script>
+<script>
+    // Obtener el mes actual
+    const meses = [
+        'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+        'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'
+    ];
+
+    // Obtener el mes actual (en formato 0-11, por eso sumamos 1)
+    const mesActual = new Date().getMonth();
+
+    // Mostrar el mes en el elemento con id 'mes-actual'
+    document.getElementById('mes-actual').textContent = meses[mesActual];
+</script>
+
+</body>
+</html>

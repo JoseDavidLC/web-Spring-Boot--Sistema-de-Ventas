@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <link th:href="@{/css/styles.css}" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/simple-datatables@latest/dist/style.css">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <style>
+    .details-row {
+      display: none;
+      background-color: #f8f9fa;
+      padding: 10px 15px;
+      border-left: 4px solid #0d6efd; /* Bootstrap primary color */
+    }
+  </style>
+</head>
+<body>
+<div class="container-fluid px-4">
+  <h1 class="mt-4 text-success">
+    <span class="material-symbols-outlined me-1 fs-1">support_agent</span>
+    Futuros Clientes
+  </h1>
+  <ol class="breadcrumb mb-4">
+    <li class="breadcrumb-item"><a href="/dashboard">Inicio</a></li>
+    <li class="breadcrumb-item active">Futuros Clientes</li>
+  </ol>
+
+  <div class="card">
+    <div class="card-header">
+      <i class="fas fa-table me-1"></i>
+      Lista de Solicitudes
+    </div>
+    <div class="card-body">
+
+      <table id="datatablecliente" class="table table-striped fs-6">
+        <thead>
+        <tr>
+          <th>Empleado</th>
+          <th>Nombre</th>
+          <th>Email / Celular</th>
+          <th>Estado</th>
+          <th>Acciones</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="l : ${leads}" th:id="'leadRow-' + ${l.id}">
+          <td th:text="${l.empleado != null and l.empleado.cuenta != null and l.empleado.cuenta.rol != null
+       ? l.empleado.cuenta.nombreUser + ' (' + l.empleado.cuenta.rol.nombre + ')'
+       : 'Sin asignar'}"></td>
+          <td th:text="${l.nombre}"></td>
+          <td th:text="${l.numeroCelular + ' - ' + l.email}"></td>
+          <td>
+      <span th:text="${l.estadoAtencion}"
+            th:classappend="${l.estadoAtencion.name() == 'ATENDIDO' ? 'text-success' : 'text-danger'}"></span>
+          </td>
+          <td>
+            <button type="button" class="btn btn-success btn-sm btn-toggle-details" th:data-id="${l.id}">Gestionar</button>
+          </td>
+        </tr>
+
+        <!-- Fila oculta para detalles y formulario -->
+        <tr th:id="'detailsRow-' + ${l.id}" style="display:none; background:#f8f9fa;">
+          <td colspan="5">
+            <strong>Mensaje:</strong> <span th:text="${l.mensaje}"></span>
+            <form th:action="@{/leads/gestionar}" method="post" style="margin-top:10px;">
+              <input type="hidden" name="id" th:value="${l.id}" />
+              <button type="submit" class="btn btn-primary btn-sm"
+                      th:disabled="${l.estadoAtencion.name() == 'ATENDIDO'}">Marcar como Atendido</button>
+              <span th:if="${l.estadoAtencion.name() == 'ATENDIDO'}" class="text-success ms-2">Lead ya atendido</span>
+            </form>
+          </td>
+        </tr>
+        </tbody>
+
+      </table>
+
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/simple-datatables@latest"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll('.btn-toggle-details').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.getAttribute('data-id');
+        const detailsRow = document.getElementById('detailsRow-' + id);
+        if (detailsRow.style.display === 'table-row') {
+          detailsRow.style.display = 'none';
+        } else {
+          detailsRow.style.display = 'table-row';
+          detailsRow.scrollIntoView({ behavior: 'smooth' });
+        }
+      });
+    });
+  });
+</script>
+
+
+<script th:if="${gestionSuccess}">
+  Swal.fire({
+    icon: 'success',
+    title: '¡Lead atendido!',
+    text: 'El estado del lead ha sido actualizado.',
+    confirmButtonText: 'Aceptar'
+  });
+</script>
+
+<script th:if="${gestionWarning}">
+  Swal.fire({
+    icon: 'warning',
+    title: 'Atención',
+    text: [[${gestionWarning}]],
+    confirmButtonText: 'Aceptar'
+  });
+</script>
+
+<script th:if="${gestionError}">
+  Swal.fire({
+    icon: 'error',
+    title: 'Error',
+    text: [[${gestionError}]],
+    confirmButtonText: 'Cerrar'
+  });
+</script>
+
+</body>
+</html>

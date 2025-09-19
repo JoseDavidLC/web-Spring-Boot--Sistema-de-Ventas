@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Reporte de Suministros por Producto</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
+  <style>
+    @media print {
+      #contenidoPDF {
+        zoom: 85%;
+      }
+    }
+    #contenidoPDF table {
+      border-collapse: collapse;
+      width: 100%;
+    }
+    #contenidoPDF table tr {
+      page-break-inside: avoid;
+    }
+    .card {
+      page-break-inside: avoid;
+    }
+  </style>
+</head>
+<body>
+<div class="container-fluid px-4">
+  <h1 class="mt-4 text-success">
+    <span class="material-symbols-outlined me-2 fs-1">storage</span>
+    Reporte de Suministros por Producto
+    <span th:if="${mes != null}"> - [[${mes}]]</span>
+  </h1>
+  <ol class="breadcrumb mb-4">
+    <li class="breadcrumb-item"><a href="/dashboard">Inicio</a></li>
+    <li class="breadcrumb-item active">Reporte de Suministros</li>
+  </ol>
+
+  <div class="container text-end mb-3">
+    <button class="btn btn-danger" onclick="generarPDF()">
+      <span class="material-symbols-outlined">picture_as_pdf</span> Descargar PDF
+    </button>
+  </div>
+</div>
+
+<div class="container text-center">
+  <form method="get" action="/reporte-suministros-productos" class="row g-3 mb-4">
+    <div class="col-md-4">
+      <label for="mes" class="form-label fw-bold">Filtrar por Mes</label>
+      <input type="month" id="mes" name="mes" class="form-control" th:value="${mes}"/>
+    </div>
+    <div class="col-md-4">
+      <label for="tipoSuministro" class="form-label fw-bold">Tipo de Suministro</label>
+      <select id="tipoSuministro" name="tipoSuministro" class="form-control">
+        <option value="">Seleccionar Tipo</option>
+        <option value="Insumo" th:selected="${tipoSuministro == 'Insumo'}">Insumo</option>
+        <option value="Venta" th:selected="${tipoSuministro == 'Venta'}">Venta</option>
+      </select>
+    </div>
+    <div class="col-md-4 align-self-end d-flex gap-2">
+      <button type="submit" class="btn btn-primary">Buscar</button>
+      <a th:href="@{/reporte-suministros-productos}" class="btn btn-secondary">Limpiar</a>
+    </div>
+  </form>
+</div>
+
+<div class="container mt-5 py-3 bg-light" id="contenidoPDF">
+
+  <div class="card shadow-sm mb-4">
+    <div class="card-header bg-dark text-white">
+      Gráfico de Suministros de Productos
+      <span th:if="${mes != null}"> - [[${mes}]]</span>
+    </div>
+    <div class="card-body">
+      <canvas id="graficoSuministrosProductos" height="120"></canvas>
+    </div>
+  </div>
+
+  <div class="card shadow-sm">
+    <div class="card-header bg-secondary text-white">Tabla de Suministros de Productos</div>
+    <div class="card-body table-responsive">
+      <table class="table table-striped table-bordered">
+        <thead class="table-light">
+        <tr>
+          <th>#</th>
+          <th>Producto</th>
+          <th>Presentación</th>
+          <th>Cantidad Suministrada</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="entry, iter : ${suministrosPorProducto}">
+          <td th:text="${iter.index + 1}"></td>
+          <td th:text="${entry.key.nombre}"></td>
+          <td th:text="${entry.key.presentacion != null && entry.key.presentacion.caracteristica != null ? entry.key.presentacion.caracteristica.nombre : 'Sin presentación'}"></td>
+          <td th:text="${entry.value}"></td>
+        </tr>
+        <tr th:if="${suministrosPorProducto.isEmpty()}">
+          <td colspan="4" class="text-center text-muted">No hay suministros registrados para este período.</td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script th:inline="javascript">
+  const labels = /*[[${labelsChart}]]*/ [];
+  const data = /*[[${dataChart}]]*/ [];
+
+  const ctx = document.getElementById('graficoSuministrosProductos').getContext('2d');
+  new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: labels,
+      datasets: [{
+        label: 'Cantidad Suministrada',
+        data: data,
+        backgroundColor: 'rgba(75, 192, 192, 0.7)',
+        borderColor: 'rgba(75, 192, 192, 1)',
+        borderWidth: 1
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      scales: {
+        x: {
+          beginAtZero: true,
+          ticks: { precision: 0 }
+        }
+      }
+    }
+  });
+</script>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script>
+  function generarPDF() {
+    const element = document.getElementById('contenidoPDF');
+    const opt = {
+      margin: 0.5,
+      filename: 'reporte-suministros-productos.pdf',
+      image: { type: 'jpeg', quality: 0.98 },
+      html2canvas: { scale: 2 },
+      jsPDF: { unit: 'in', format: 'a4', orientation: 'landscape' }
+    };
+
+    html2pdf().set(opt).from(element).save();
+  }
+</script>
+
+</body>
+</html>

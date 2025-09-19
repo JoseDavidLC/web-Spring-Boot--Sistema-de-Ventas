@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Editar Empleado</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet"/>
+  <link th:href="@{/css/styles.css}" rel="stylesheet"/>
+</head>
+<body>
+<div class="container-fluid px-4">
+  <h1 class="mt-4 text-success">
+    <span class="material-symbols-outlined me-2 fs-1">edit</span>
+    Editar Empleado
+  </h1>
+  <ol class="breadcrumb mb-4">
+    <li class="breadcrumb-item"><a href="/dashboard">Inicio</a></li>
+    <li class="breadcrumb-item"><a href="/empleados">Empleados</a></li>
+    <li class="breadcrumb-item active">Editar Empleado</li>
+  </ol>
+
+  <div class="container my-5">
+    <div class="row justify-content-center">
+      <div class="col-md-6">
+        <div class="card shadow-sm">
+          <div class="card-header text-dark">
+            <i class="fas fa-user-edit me-1"></i>
+            Modificar datos del empleado
+          </div>
+          <div class="card-body">
+            <form th:action="@{/empleados/update/{id}(id=${empleado.id})}" method="post" th:object="${empleado}" enctype="multipart/form-data">
+
+              <input type="hidden" id="cuentaId" th:value="${cuenta.id}" />
+
+              <!-- Nombre de usuario -->
+              <div class="mb-3">
+                <label class="form-label">Nombre de Usuario:</label>
+                <input id="nombreUser" th:attr="data-original=${cuenta.nombreUser}" type="text" th:field="*{cuenta.nombreUser}" class="form-control" required />
+              </div>
+
+              <!-- Email -->
+              <div class="mb-3">
+                <label class="form-label">Email:</label>
+                <input id="email" th:attr="data-original=${cuenta.email}" type="email" th:field="*{cuenta.email}" class="form-control" required />
+              </div>
+
+              <!-- Contraseña -->
+              <div class="mb-3">
+                <label class="form-label">Contraseña (dejar en blanco si no desea cambiarla):</label>
+
+                <input type="password" th:field="*{cuenta.contraseña}" class="form-control" />
+              </div>
+
+              <!-- Rol -->
+              <div class="mb-3">
+                <label class="form-label">Rol:</label>
+                <select th:field="*{cuenta.rol.id}" class="form-select" required>
+                  <option value="" disabled>Seleccione un rol</option>
+                  <option th:each="rol : ${roles}" th:value="${rol.id}" th:text="${rol.nombre}"
+                          th:selected="${rol.id == empleado.cuenta.rol.id}"></option>
+                </select>
+              </div>
+
+              <!-- Estado -->
+              <div class="mb-3">
+                <label class="form-label">Estado:</label>
+                <select th:field="*{cuenta.estado}" class="form-select" required>
+                  <option value="1" th:selected="${empleado.cuenta.estado == 1}">Activo</option>
+                  <option value="0" th:selected="${empleado.cuenta.estado == 0}">Inactivo</option>
+                </select>
+              </div>
+
+              <!-- Botones -->
+              <div class="mt-4 d-flex justify-content-between">
+                <button type="submit" class="btn btn-primary">Actualizar</button>
+                <a href="/empleados" class="btn btn-secondary">Cancelar</a>
+              </div>
+
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js"></script>
+<script th:src="@{/js/validar_cuenta.js}"></script>
+</body>
+</html>

@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="UTF-8">
+  <title>Detalle del Suministro</title>
+
+  <!-- CSS -->
+  <link th:href="@{/css/styles.css}" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet">
+
+  <style>
+    .img-cell { width: 180px; }
+    @media (max-width: 575.98px) {
+        .img-cell { width:160px; }
+    }
+    body { overflow-x: hidden; }
+
+    .scrollable-box {
+      max-height: 700px;
+      overflow-y: auto;
+      border: 1px solid #dee2e6;
+      border-radius: 0.375rem;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container-fluid px-4">
+  <h1 class="mt-4 title text-success">
+    <span class="material-symbols-outlined me-2 fs-1">content_paste_search</span>
+    Detalle de Venta
+  </h1>
+  <ol class="breadcrumb mb-4">
+    <li class="breadcrumb-item"><a href="/dashboard">Inicio</a></li>
+    <li class="breadcrumb-item"><a href="/ventas">Ventas</a></li>
+    <li class="breadcrumb-item active">Detalles</li>
+  </ol>
+</div>
+
+
+<!--div th:if="${estadoMsg}" class="alert alert-info alert-dismissible fade show" role="alert">
+  <span th:text="${estadoMsg}"></span>
+  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Cerrar"></button>
+</div-->
+
+<div th:if="${estadoMsg}" class="alert alert-success" role="alert" th:text="${estadoMsg}"></div>
+<div th:if="${error}" class="alert alert-danger" role="alert" th:text="${error}"></div>
+
+
+<div class="container mt-3">
+
+  <div class="card mb-2">
+    <div class="card-header bg-dark text-white"> <span class="material-symbols-outlined me-1">account_box</span>Informacion general</div>
+    <div class="card-body">
+      <div class="row mb-3">
+        <div class="col-md-6">
+          <label class="input-group">
+            <span class="input-group-text">Código de venta</span>
+            <input type="text" class="form-control" th:value="${venta.codigo}" disabled>
+          </label>
+        </div>
+
+        <div class="col-md-6">
+          <label class="input-group">
+            <span class="input-group-text">Empleado</span>
+            <input type="text" class="form-control" th:value="${venta.empleado.cuenta.nombreUser + ' - ' + venta.empleado.cuenta.email}" disabled>
+          </label>
+        </div>
+      </div>
+
+      <div class="row mb-3">
+        <div class="col-md-6">
+          <label class="input-group">
+            <span class="input-group-text">Fecha y Hora</span>
+            <input type="text" class="form-control" th:value="${#temporals.format(venta.fechaHora, 'dd/MM/yyyy HH:mm')}" disabled>
+          </label>
+        </div>
+
+        <div class="col-md-6">
+          <label class="input-group">
+            <span class="input-group-text">Dirección Envío</span>
+            <input type="text" class="form-control" th:value="${venta.direccion}" disabled>
+          </label>
+        </div>
+      </div>
+
+      <div class="row mb-3">
+        <div class="col-md-6">
+          <label class="input-group">
+            <span class="input-group-text">Estado Venta</span>
+            <input type="text" class="form-control" th:value="${venta.estadoVenta}" disabled>
+          </label>
+        </div>
+
+        <div class="col-md-6">
+          <label class="input-group">
+            <span class="input-group-text">Cliente</span>
+            <input type="text" class="form-control" th:value="${venta.cliente.datosPersona.razonSocial}" disabled>
+          </label>
+        </div>
+      </div>
+
+      <div class="row mb-3">
+        <div class="col-md-6">
+          <label class="input-group">
+            <span class="input-group-text">Estado</span>
+            <input type="text"
+                   class="form-control text-white"
+                   th:value="${venta.estado} ? 'Activo' : 'Anulada'"
+                   th:classappend="${venta.estado} ? ' bg-success' : ' bg-danger'"
+                   disabled>
+          </label>
+        </div>
+
+        <div class="col-md-6">
+          <label class="input-group">
+            <span class="input-group-text">Email</span>
+            <input type="email" class="form-control" th:value="${venta.cliente.datosPersona.email}" disabled>
+          </label>
+        </div>
+      </div>
+
+      <!-- Botón volver -->
+      <div class="text-end mt-4">
+        <a th:href="@{/ventas}" class="btn btn-outline-secondary d-inline-flex align-items-center mb-3">
+          <span class="material-symbols-outlined me-2">arrow_back</span>
+          Volver
+        </a>
+      </div>
+
+      <!-- Botones de acción de la venta -->
+      <div class="d-flex flex-wrap gap-2">
+
+        <!-- Botón: Procesar Venta -->
+        <a sec:authorize="hasAuthority('gestionar-venta')" th:if="${venta.estadoVenta.name() == 'GENERADA' and venta.estado}"
+           th:href="@{'/ventas/procesar/' + ${venta.id}}"
+           class="btn btn-success"
+           onclick="return confirm('¿Deseas procesar esta venta? Esta acción actualizará el stock.');">
+          <i class="bi bi-box-seam me-1"></i> Procesar
+        </a>
+
+        <!-- Botón: Enviar Venta -->
+        <a sec:authorize="hasAuthority('gestionar-venta')" th:if="${venta.estadoVenta.name() == 'PROCESADA' and venta.estado}"
+           th:href="@{'/ventas/enviar/' + ${venta.id}}"
+           class="btn btn-primary"
+           onclick="return confirm('¿Estás seguro de que deseas enviar esta venta al cliente?');">
+          <i class="bi bi-truck me-1"></i> Enviar
+        </a>
+
+        <!-- Botón: Cambiar estado (Activar / Anular) -->
+        <a sec:authorize="hasAuthority('estado-venta')" th:if="${venta.estadoVenta.name() != 'RECIBIDA'}"
+           th:href="@{'/ventas/cambiar-estado/' + ${venta.id}}"
+           th:class="${venta.estado} ? 'btn btn-danger' : 'btn btn-secondary'"
+           th:title="${venta.estado} ? 'Anular venta' : 'Activar venta'"
+           th:attr="onclick='return confirm(\'¿Estás seguro de que deseas ' + (${venta.estado} ? 'anular' : 'activar') + ' esta venta? Esto retornara el stock asociado.\');'">
+          <i class="bi" th:classappend="${venta.estado} ? 'bi-x-circle me-1' : 'bi-check-circle me-1'"></i>
+          <span th:text="${venta.estado} ? 'Anular' : 'Activar'"></span>
+        </a>
+
+
+        <!-- Botón: Cambiar estado (Activar / Anular) -->
+
+        <!--form th:action="@{'/ventas/cambiar-estado/' + ${venta.id}}" method="get" style="display:inline;">
+          <button type="submit"
+                  th:class="${venta.estado} ? 'btn btn-danger' : 'btn btn-secondary'"
+                  th:title="${venta.estado} ? 'Anular venta' : 'Activar venta'"
+                  th:attr="onclick='return confirm(\'¿Estás seguro de que deseas ' + (${venta.estado} ? 'anular' : 'activar') + ' esta venta? Esto afectará el stock asociado.\');'">
+            <i class="bi" th:classappend="${venta.estado} ? 'bi-x-circle me-1' : 'bi-check-circle me-1'"></i>
+            <span th:text="${venta.estado} ? 'Anular' : 'Activar'"></span>
+          </button>
+        </form-->
+
+      </div>
+
+
+    </div>
+
+  </div>
+
+  <div class="container mt-3">
+    <div class="row">
+      <!-- Columna izquierda: Información General -->
+      <div class="col-md-5">
+        <!-- Aquí va la tarjeta de Información General -->
+
+        <div sec:authorize="hasAuthority('gestionar-pago-venta')" th:if="${venta.estadoPago.name() == 'PENDIENTE' and venta.estado}" class="bg-light p-2 mb-2">
+          <form action="/registro-pago/crear" method="post" class="my-3 ">
+            <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+            <input type="hidden" name="ventaId" th:value="${venta.id}" />
+            <div class="row">
+              <div class="col-md-12 mb-3">
+                <input type="number" step="0.01" min="0.01" name="abono" class="form-control" placeholder="Monto del abono" required />
+              </div>
+              <div class="col-md-12 mb-3">
+                <textarea name="descripcion" class="form-control" placeholder="Descripción" required></textarea>
+              </div>
+              <div class="col-md-12">
+                <button type="submit" class="btn btn-success w-100">Registrar Pago</button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div class="card border-secondary mb-4">
+          <div class="card-header bg-secondary text-white d-flex align-items-center">
+            <span class="material-symbols-outlined me-1">receipt_long</span>
+            Información de Pagos
+          </div>
+          <div class="card-body bg-transparent">
+
+            <!--box de pagos-->
+            <!-- Tarjeta de pago individual -->
+            <div th:each="pago : ${venta.registroPagos}" class="col">
+              <div class="card p-3 shadow-sm border rounded-4 position-relative">
+
+                <div class="row g-3 align-items-center">
+                  <!-- Información del pago -->
+                  <div class="col-9">
+                    <strong class="d-block mb-1" th:text="${#temporals.format(pago.fechaHora, 'dd/MM/yyyy HH:mm')}">
+                      Fecha y hora
+                    </strong>
+                    <small class="text-muted d-block mb-1" th:text="'Descripción: ' + ${pago.descripcion}">
+                      Descripción
+                    </small>
+                    <small class="text-muted d-block mb-1" th:text="'Usuario: ' + ${pago.empleado.cuenta.nombreUser}">
+                      Usuario
+                    </small>
+
+                    <div class="mt-2">
+                      <label class="form-label small mb-0">Abono</label>
+                      <div class="fw-bold text-success" th:text="'$ ' + ${#numbers.formatDecimal(pago.abono, 1, 'POINT', 2, 'COMMA')}">
+                        $ 0.00
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Estado del pago -->
+
+                  <div class="col-3 text-end">
+                    <form th:action="@{/registro-pago/cambiar-estado/{id}(id=${pago.id})}" method="post">
+                      <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}" />
+                      <button type="submit" class="badge px-3 py-2 border-0"
+                              th:text="${pago.estado ? 'Activo' : 'Anulado'}"
+                              th:classappend="${pago.estado} ? ' bg-success' : ' bg-danger'">
+                      </button>
+                    </form>
+
+                  </div>
+                  <!--
+                  <div class="col-3 text-end">
+                  <span class="badge px-3 py-2"
+                        th:text="${pago.estado == 1 ? 'Activo' : 'Anulado'}"
+                        th:classappend="${pago.estado == 1} ? ' bg-success' : ' bg-danger'">
+                    Estado
+                  </span>
+                  </div>
+                  -->
+                </div>
+
+              </div>
+            </div>
+
+
+
+            <div class="mb-3 input-group mt-2">
+              <span class="input-group-text">Estado Pago</span>
+              <input type="text" class="form-control" th:value="${venta.estadoPago}" disabled>
+            </div>
+
+            <div class="row">
+              <!-- Columna: Total -->
+              <div class="col-md-6 mb-3">
+                <div class="input-group">
+                  <span class="input-group-text">Total</span>
+                  <span class="input-group-text">$</span>
+                  <input type="text" class="form-control text-success fw-bold" th:value="${venta.total}" disabled>
+                </div>
+              </div>
+
+              <!-- Columna: Saldo -->
+              <div class="col-md-6 mb-3">
+                <div class="input-group">
+                  <span class="input-group-text">Saldo</span>
+                  <span class="input-group-text">$</span>
+                  <input type="text" class="form-control text-success fw-bold" th:value="${venta.totalSaldo}" disabled>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Columna derecha: Productos -->
+      <div class="col-md-7">
+        <div class="card border-dark">
+          <div class="card-header bg-dark text-white">
+            <span class="material-symbols-outlined me-1">list_alt</span>
+            Detalles de Venta
+          </div>
+          <div class="card-body p-1 scrollable-box">
+            <div class="row row-cols-1 g-3">
+              <div th:each="detalle : ${venta.productos}" class="col">
+                <div class="card p-3 shadow-sm border rounded-4 position-relative">
+                  <div class="row g-3 align-items-center">
+                    <!-- Información producto -->
+                    <div class="col-7">
+                      <strong class="d-block mb-1" th:text="${detalle.producto.nombre}">Nombre Producto</strong>
+                      <small class="text-muted d-block mb-1" th:text="'Presenracion: ' + ${detalle.producto.presentacion.caracteristica.nombre}"></small>
+                      <small class="text-muted d-block mb-1" th:text="'Lote: ' + ${detalle.lote.nombre}"></small>
+                      <small class="text-muted d-block mb-1" th:text="'Fecha Vencimiento: ' + ${detalle.lote.fechaVencimiento}"></small>
+
+                      <div class="mb-1">
+                        <label class="form-label small mb-0">Cantidad</label>
+                        <div th:text="${detalle.cantidad}">1</div>
+                      </div>
+
+                      <div class="mb-1">
+                        <label class="form-label small mb-0">Precio Unidad</label>
+                        <div th:text="'$ ' + ${detalle.producto.precioVenta}">0.00</div>
+                      </div>
+
+                      <div class="mb-1">
+                        <label class="form-label small mb-0">Subtotal</label>
+                        <div class="fw-bold text-success" th:text="'$ ' + ${#numbers.formatDecimal(detalle.producto.precioVenta * detalle.cantidad, 1, 'POINT', 2, 'COMMA')}">0,00</div>
+                      </div>
+                    </div>
+
+                    <!-- Imagen producto -->
+                    <div class="col-5 text-end">
+                      <img th:src="@{${detalle.producto.imagenPath}}"
+                           alt="img"
+                           class="rounded img-fluid"
+                           style="max-height: 300px; object-fit: cover; width: 100%;">
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div> <!-- Fin row productos -->
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+
+</div>
+
+</body>
+</html>

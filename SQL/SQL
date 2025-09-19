@@ -1,0 +1,292 @@
+CREATE DATABASE javaluciana;
+USE javaluciana;
+
+-- Crear la tabla de roles
+CREATE TABLE roles (
+    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(70) NOT NULL
+);
+
+-- Crear la tabla de permisos
+CREATE TABLE permisos (
+    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(70) NOT NULL
+);
+
+-- Crear la tabla de relaciones entre roles y permisos
+CREATE TABLE rol_permisos (
+    id_rol INT,
+    id_permiso INT,
+    FOREIGN KEY (id_rol) REFERENCES roles(id),
+    FOREIGN KEY (id_permiso) REFERENCES permisos(id),
+    PRIMARY KEY (id_rol, id_permiso)
+);
+
+-- Crear la tabla de cuentas de usuario
+CREATE TABLE cuenta (
+    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    nombre_user VARCHAR(30) NOT NULL UNIQUE,
+    email VARCHAR(70) NOT NULL UNIQUE,
+    contraseña VARCHAR(100) NOT NULL,
+    estado TINYINT(1) NOT NULL DEFAULT 1,
+    rol_id INT,
+    FOREIGN KEY (rol_id) REFERENCES roles(id)
+);
+
+-- Crear la tabla de empleados
+CREATE TABLE empleado (
+    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    cuenta_id INT NOT NULL UNIQUE,
+    FOREIGN KEY (cuenta_id) REFERENCES cuenta(id)
+);
+
+-- Crear la tabla de datos personales
+CREATE TABLE datos_personales (
+    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    razon_social VARCHAR(80) NOT NULL,
+    email VARCHAR(70) NOT NULL UNIQUE,
+    direccion VARCHAR(80) NOT NULL,
+    n_celular VARCHAR(15) UNIQUE,
+    tipo_persona VARCHAR(20) NOT NULL,
+    estado TINYINT(1) NOT NULL DEFAULT 1,
+    num_documento VARCHAR(20) UNIQUE,
+    tipo_documento VARCHAR(10) NOT NULL,
+    departamento VARCHAR(50) NOT NULL,
+    ciudad VARCHAR(30) NOT NULL
+);
+
+-- Crear la tabla de proveedores
+CREATE TABLE proveedores (
+    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    datos_id INT NOT NULL UNIQUE,
+    FOREIGN KEY (datos_id) REFERENCES datos_personales(id)
+);
+
+-- Crear la tabla de clientes
+CREATE TABLE clientes (
+    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    datos_id INT NOT NULL UNIQUE,
+    FOREIGN KEY (datos_id) REFERENCES datos_personales(id)
+);
+
+-- Crear la tabla de características
+CREATE TABLE caracteristica (
+    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(60) NOT NULL UNIQUE,
+    descripcion VARCHAR(255),
+    estado TINYINT(1) NOT NULL DEFAULT 1
+);
+
+-- Crear la tabla de categorías
+CREATE TABLE categoria (
+    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    caracteristica_id INT,
+    FOREIGN KEY (caracteristica_id) REFERENCES caracteristica(id)
+);
+
+-- Crear la tabla de marcas
+CREATE TABLE marca (
+    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    caracteristica_id INT,
+    FOREIGN KEY (caracteristica_id) REFERENCES caracteristica(id)
+);
+
+-- Crear la tabla de presentaciones
+CREATE TABLE presentacion (
+    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    caracteristica_id INT,
+    FOREIGN KEY (caracteristica_id) REFERENCES caracteristica(id)
+);
+
+-- Crear la tabla de productos
+CREATE TABLE producto (
+    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(60) NOT NULL,
+    descripcion VARCHAR(255),
+    estado TINYINT(1) NOT NULL DEFAULT 1,
+    stock_total INT,
+    estado_stock TINYINT(1) NOT NULL DEFAULT 0,
+    imagen_path VARCHAR(255),
+    precio_venta DECIMAL(10,2) NOT NULL,
+    precio_compra DECIMAL(10,2) NOT NULL,
+    tipo_producto VARCHAR(50),
+    categoria_id INT,
+    marca_id INT,
+    presentacion_id INT,
+    FOREIGN KEY (categoria_id) REFERENCES categoria(id),
+    FOREIGN KEY (marca_id) REFERENCES marca(id),
+    FOREIGN KEY (presentacion_id) REFERENCES presentacion(id)
+);
+
+-- Crea el movimiento de inventario
+CREATE TABLE movimiento_inventario(
+id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+tipo_movimiento VARCHAR(50),
+cantidad INT,
+lote VARCHAR(50),
+producto_id INT,
+fecha_hora DATETIME NOT NULL,
+FOREIGN KEY (producto_id) REFERENCES producto(id)
+);
+
+CREATE TABLE lote(
+id INT NOT NULL PRIMARY KEY AUTO_INCREMENT,
+lote VARCHAR(50),
+fecha_vencimiento DATE,
+stock_lote INT,
+estado TINYINT(1) DEFAULT 1,
+producto_id INT,
+FOREIGN KEY (producto_id) REFERENCES producto(id)
+);
+
+-- Crear la tabla de orden de suministro seria un ingreso de stock o entradas
+CREATE TABLE orden_suministro (
+    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    codigo VARCHAR(50) UNIQUE ,
+    fecha_hora DATETIME NOT NULL,
+    estado TINYINT(1) NOT NULL DEFAULT 1,
+    estado_suministro VARCHAR(20) NOT NULL DEFAULT 'GENERADO',
+    tipo_suministro VARCHAR(20) NOT NULL ,
+    total DECIMAL(10,2) NOT NULL,
+    user_id INT,
+    proveedor_id INT,
+    FOREIGN KEY (user_id) REFERENCES empleado(id),
+    FOREIGN KEY (proveedor_id) REFERENCES proveedores(id)
+);
+
+-- Crear la tabla de productos en orden de suministro
+CREATE TABLE suministro_producto (
+    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    precio_unidad DECIMAL(10,2) NOT NULL,
+    cantidad INT NOT NULL,
+    suministro_id INT,
+    producto_id INT,
+    lote_id INT,
+    FOREIGN KEY (suministro_id) REFERENCES orden_suministro(id),
+    FOREIGN KEY (producto_id) REFERENCES producto(id),
+    FOREIGN KEY (lote_id) REFERENCES lote(id)
+);
+
+
+
+-- ventas va a cambiar
+
+-- Crear la tabla de ventas seria un egreso de estock o salidas
+CREATE TABLE ventas (
+    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    codigo VARCHAR(50) UNIQUE ,
+    direccion VARCHAR(80),
+    fecha_hora DATETIME NOT NULL,
+    cliente_id INT,
+    user_id INT,
+    estado TINYINT(1) NOT NULL DEFAULT 1,
+    total DECIMAL(10,2),
+    total_saldo DECIMAL(10,2),
+    estado_venta VARCHAR(20),
+    estado_pago VARCHAR(20),
+    FOREIGN KEY (cliente_id) REFERENCES clientes(id),
+    FOREIGN KEY (user_id) REFERENCES empleado(id)
+);
+
+-- Crear la tabla de productos en ventas
+CREATE TABLE venta_producto (
+    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    precio_unidad DECIMAL(10,2) NOT NULL,
+    cantidad INT NOT NULL,
+    venta_id INT,
+    producto_id INT,
+    lote_id INT,
+    FOREIGN KEY (venta_id) REFERENCES ventas(id),
+    FOREIGN KEY (producto_id) REFERENCES producto(id),
+    FOREIGN KEY (lote_id) REFERENCES lote(id)
+);
+
+CREATE TABLE registro_pago (
+    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    fecha_hora DATETIME,
+    abono DECIMAL(10,2),
+    descripcion VARCHAR(255),
+    estado TINYINT NOT NULL DEFAULT 1,
+    venta_id INT,
+    user_id INT,
+    FOREIGN KEY (venta_id) REFERENCES ventas (id),
+    FOREIGN KEY (user_id) REFERENCES empleado (id)
+);
+
+CREATE TABLE insumos (
+    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    codigo VARCHAR(50) UNIQUE ,
+    fecha_hora DATETIME NOT NULL,
+    estado TINYINT(1) NOT NULL DEFAULT 1,
+    user_id INT,
+    total DECIMAL(10,2) NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES empleado(id)
+);
+
+
+
+CREATE TABLE insumo_producto (
+    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    precio_unidad DECIMAL(10,2) NOT NULL,
+    cantidad INT NOT NULL,
+    insumo_id INT,
+    producto_id INT,
+    lote_id INT,
+    FOREIGN KEY (insumo_id) REFERENCES insumos(id),
+    FOREIGN KEY (producto_id) REFERENCES producto(id),
+    FOREIGN KEY (lote_id) REFERENCES lote(id)
+);
+
+CREATE TABLE lead_requests (
+    id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR (80),
+    email VARCHAR(70),
+    n_celular VARCHAR(15),
+    mensaje VARCHAR(255),
+    estado_atencion VARCHAR(255)
+    user_id INT,
+    FOREIGN KEY (user_id) REFERENCES empleado(id)
+)
+
+
+
+
+
+
+-- Insertar datos únicos en datos_personales
+INSERT INTO datos_personales (razon_social, email, direccion, n_celular, tipo_persona, estado, num_documento, tipo_documento, departamento, ciudad) VALUES
+('Juan Pérez', 'juan.perez1@mail.com', 'Calle 1 #1-01', '3101110001', 'Natural', 1, '1000000001', 'CC', 'Cundinamarca', 'Bogotá'),
+('Laura Gómez', 'laura.gomez2@mail.com', 'Calle 2 #2-02', '3101110002', 'Natural', 1, '1000000002', 'CE', 'Antioquia', 'Medellín'),
+('Inversiones Delta S.A.', 'delta3@mail.com', 'Carrera 3 #3-03', '3101110003', 'Jurídica', 1, '9000000003', 'NIT', 'Valle del Cauca', 'Cali'),
+('Carlos Ruiz', 'carlos.ruiz4@mail.com', 'Calle 4 #4-04', '3101110004', 'Natural', 0, '1000000004', 'CC', 'Santander', 'Bucaramanga'),
+('Servicios y Soluciones Ltda.', 'soluciones5@mail.com', 'Av 5 #5-05', '3101110005', 'Jurídica', 1, '9000000005', 'NIT', 'Atlántico', 'Barranquilla'),
+('Ana Torres', 'ana.torres6@mail.com', 'Calle 6 #6-06', '3101110006', 'Natural', 1, '1000000006', 'CE', 'Nariño', 'Pasto'),
+('Distribuciones Mega S.A.', 'mega7@mail.com', 'Av 7 #7-07', '3101110007', 'Jurídica', 1, '9000000007', 'NIT', 'Bolívar', 'Cartagena'),
+('Luis Mendoza', 'luis.mendoza8@mail.com', 'Calle 8 #8-08', '3101110008', 'Natural', 1, '1000000008', 'CC', 'Caldas', 'Manizales'),
+('Paola Rivas', 'paola.rivas9@mail.com', 'Calle 9 #9-09', '3101110009', 'Natural', 1, '1000000009', 'CE', 'Tolima', 'Ibagué'),
+('Tecnología y Más S.A.S.', 'tecnologia10@mail.com', 'Zona Industrial #10', '3101110010', 'Jurídica', 1, '9000000010', 'NIT', 'Cesar', 'Valledupar'),
+('Julián Peña', 'julian.pena11@mail.com', 'Calle 11 #11-11', '3101110011', 'Natural', 0, '1000000011', 'CC', 'Magdalena', 'Santa Marta'),
+('Mariana Díaz', 'mariana.diaz12@mail.com', 'Cra 12 #12-12', '3101110012', 'Natural', 1, '1000000012', 'CE', 'Boyacá', 'Tunja'),
+('Consultores Alfa S.A.', 'alfa13@mail.com', 'Calle 13 #13-13', '3101110013', 'Jurídica', 1, '9000000013', 'NIT', 'Meta', 'Villavicencio'),
+('Camilo Vargas', 'camilo.vargas14@mail.com', 'Cra 14 #14-14', '3101110014', 'Natural', 1, '1000000014', 'CC', 'Huila', 'Neiva'),
+('Vanessa Moreno', 'vanessa.moreno15@mail.com', 'Calle 15 #15-15', '3101110015', 'Natural', 1, '1000000015', 'CC', 'Cauca', 'Popayán'),
+('Industria Creativa S.A.', 'creativa16@mail.com', 'Cra 16 #16-16', '3101110016', 'Jurídica', 0, '9000000016', 'NIT', 'Risaralda', 'Pereira'),
+('David Herrera', 'david.herrera17@mail.com', 'Calle 17 #17-17', '3101110017', 'Natural', 1, '1000000017', 'CC', 'Quindío', 'Armenia'),
+('Catalina Salas', 'catalina.salas18@mail.com', 'Cra 18 #18-18', '3101110018', 'Natural', 1, '1000000018', 'CE', 'Sucre', 'Sincelejo'),
+('GlobalTech Ltda.', 'globaltech19@mail.com', 'Av 19 #19-19', '3101110019', 'Jurídica', 1, '9000000019', 'NIT', 'Amazonas', 'Leticia'),
+('Andrés Gutiérrez', 'andres.gutierrez20@mail.com', 'Calle 20 #20-20', '3101110020', 'Natural', 1, '1000000020', 'CC', 'La Guajira', 'Riohacha');
+
+-- Insertar en clientes
+INSERT INTO clientes (datos_id) VALUES
+(1),(2),(3),(4),(5),(6),(7),(8),(9),(10),
+(11),(12),(13),(14),(15),(16),(17),(18),(19),(20);
+
+
+
+
+
+
+
+
+
+

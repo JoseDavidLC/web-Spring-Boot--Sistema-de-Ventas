@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Editar Producto</title>
+    <link th:href="@{/css/styles.css}" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <style>
+    .blurred-bg {
+      background: rgba(255, 255, 255, 0.4);
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(0px);
+      height:100%;
+      padding:80px;
+      z-index: 1;
+    }
+    </style>
+</head>
+<body>
+<div class="container-fluid px-4">
+    <h1 class="mt-4 text-success">
+        <span class="material-symbols-outlined me-2 fs-1">box_edit</span>
+        Editar Producto
+    </h1>
+
+    <ol class="breadcrumb mb-4">
+        <li class="breadcrumb-item"><a href="/dashboard">Inicio</a></li>
+        <li class="breadcrumb-item"><a href="/productos">Productos</a></li>
+        <li class="breadcrumb-item active">Editar Producto</li>
+    </ol>
+
+    <div class="container my-5">
+        <div class="row justify-content-center">
+            <div class="col-lg-10">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-edit me-1"></i> Modificar Producto
+                    </div>
+                    <div class="card-body">
+                        <form th:action="@{/productos/update/{id}(id=${producto.id})}" method="post" enctype="multipart/form-data">
+
+                            <input type="hidden" name="id" th:value="${producto.id}" />
+
+                            <!-- Nombre -->
+                            <div class="mb-3">
+                                <label class="form-label">Nombre del Producto:</label>
+                                <input type="text" name="nombre" class="form-control" th:value="${producto.nombre}" required>
+                            </div>
+
+                            <!-- Descripción -->
+                            <div class="mb-3">
+                                <label class="form-label">Descripción:</label>
+                                <textarea name="descripcion" class="form-control" rows="3" th:text="${producto.descripcion}"></textarea>
+                            </div>
+
+                            <!-- Precios -->
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label">Precio de Venta:</label>
+                                    <input type="number" name="precioVenta" class="form-control" th:value="${producto.precioVenta}" required>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Precio de Compra:</label>
+                                    <input type="number" name="precioCompra" class="form-control" th:value="${producto.precioCompra}" required>
+                                </div>
+                            </div>
+
+                            <!-- Categoría -->
+                            <div class="mb-3">
+                                <label class="form-label">Categoría:</label>
+                                <div class="input-group">
+                                    <select id="categoriaSelect" name="categoria.id" class="form-control" required>
+                                        <option value="">Seleccionar Categoría</option>
+                                        <option th:each="categoria : ${categorias}"
+                                                th:value="${categoria.id}"
+                                                th:text="${categoria.caracteristica.nombre}"
+                                                th:selected="${producto.categoria != null && producto.categoria.id == categoria.id}"></option>
+                                    </select>
+                                    <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#categoriaModal">+</button>
+                                </div>
+                            </div>
+
+                            <!-- Marca -->
+                            <div class="mb-3">
+                                <label class="form-label">Marca:</label>
+                                <div class="input-group">
+                                    <select id="marcaSelect" name="marca.id" class="form-control" required>
+                                        <option value="">Seleccionar Marca</option>
+                                        <option th:each="marca : ${marcas}"
+                                                th:value="${marca.id}"
+                                                th:text="${marca.caracteristica.nombre}"
+                                                th:selected="${producto.marca != null && producto.marca.id == marca.id}"></option>
+                                    </select>
+                                    <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#marcaModal">+</button>
+                                </div>
+                            </div>
+
+                            <!-- Presentación -->
+                            <div class="mb-3">
+                                <label class="form-label">Presentación:</label>
+                                <div class="input-group">
+                                    <select id="presentacionSelect" name="presentacion.id" class="form-control" required>
+                                        <option value="">Seleccionar Presentación</option>
+                                        <option th:each="presentacion : ${presentaciones}"
+                                                th:value="${presentacion.id}"
+                                                th:text="${presentacion.caracteristica.nombre}"
+                                                th:selected="${producto.presentacion != null && producto.presentacion.id == presentacion.id}"></option>
+                                    </select>
+                                    <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#presentacionModal">+</button>
+                                </div>
+                            </div>
+
+                            <!-- Tipo de Producto -->
+                            <div class="mb-3">
+                                <label class="form-label">Tipo de Producto:</label>
+                                <select name="tipoProducto" class="form-control" required>
+                                    <option value="Insumo" th:selected="${producto.tipoProducto == 'Insumo'}">Insumo</option>
+                                    <option value="Venta" th:selected="${producto.tipoProducto == 'Venta'}">Venta</option>
+                                </select>
+                            </div>
+
+                            <!-- Imagen -->
+                            <div class="mb-3">
+                                <label class="form-label">Imagen del Producto:</label>
+                                <input type="file" name="imagen" class="form-control">
+                                <div th:if="${producto.imagenPath}">
+                                    <label class="form-label mt-2">Imagen actual:</label>
+                                    <img th:src="@{${producto.imagenPath}}" class="img-fluid" style="max-width: 200px;" />
+                                </div>
+                            </div>
+
+                            <!-- Estado -->
+                            <div class="mb-3">
+                                <label class="form-label">Estado:</label>
+                                <select name="estado" class="form-control">
+                                    <option value="true" th:selected="${producto.estado}">Activo</option>
+                                    <option value="false" th:selected="${!producto.estado}">Inactivo</option>
+                                </select>
+                            </div>
+
+                            <!-- Botones -->
+                            <div class="d-flex justify-content-between">
+                                <button type="submit" class="btn btn-warning">Actualizar Producto</button>
+                                <a href="/productos" class="btn btn-secondary">Cancelar</a>
+                            </div>
+
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<!-- Modales de creación rápida -->
+<!-- Modal Categoria-->
+<div class="modal fade blurred-bg" id="categoriaModal" tabindex="-1" aria-labelledby="categoriaModalLabel" aria-hidden="true">
+    <div class="modal-dialog" style="margin-top: 200px;">
+        <form id="categoriaForm">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="categoriaModalLabel">Nueva Categoría</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label">Nombre:</label>
+                        <input type="text" name="nombre" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Descripción:</label>
+                        <textarea name="descripcion" class="form-control"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Estado:</label>
+                        <select name="estado" class="form-control">
+                            <option value="true" selected>Activo</option>
+                            <option value="false">Inactivo</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-success">Guardar</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!--Modal Marca-->
+<div class="modal fade blurred-bg" id="marcaModal" tabindex="-1" aria-labelledby="marcaModalLabel" aria-hidden="true">
+    <div class="modal-dialog" style="margin-top: 200px;">
+        <form id="marcaForm">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Nueva Marca</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label>Nombre:</label>
+                        <input type="text" name="nombre" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label>Descripción:</label>
+                        <textarea name="descripcion" class="form-control"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label>Estado:</label>
+                        <select name="estado" class="form-control">
+                            <option value="true" selected>Activo</option>
+                            <option value="false">Inactivo</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-success">Guardar</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!--Modal Precentacion-->
+<div class="modal fade blurred-bg" id="presentacionModal" tabindex="-1" aria-labelledby="presentacionModalLabel" aria-hidden="true">
+    <div class="modal-dialog" style="margin-top: 200px;">
+        <form id="presentacionForm">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Nueva Presentación</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label>Nombre:</label>
+                        <input type="text" name="nombre" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label>Descripción:</label>
+                        <textarea name="descripcion" class="form-control"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label>Estado:</label>
+                        <select name="estado" class="form-control">
+                            <option value="true" selected>Activo</option>
+                            <option value="false">Inactivo</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="submit" class="btn btn-success">Guardar</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Scripts -->
+<script th:src="@{/js/modales-crear.js}"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+      document.querySelectorAll('[data-bs-toggle="modal"]').forEach(button => {
+          button.addEventListener("click", function () {
+              // Elimina backdrop extra antes de abrir el modal
+              document.querySelectorAll('.modal-backdrop').forEach(backdrop => backdrop.remove());
+          });
+      });
+  });
+</script>
+</body>
+</html>
